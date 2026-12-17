@@ -9,6 +9,8 @@ Corre gratis sobre **Google Apps Script** (servidor + página web) y guarda sus 
 - **Pedidos en vivo** desde la API de Mercado Livre: producto, SKU, color, tipo y cantidad, agrupados por pack.
 - Pestañas **Pedidos**, **Envios de hoje**, **Envios de amanhã** y **Separação do dia** (picking consolidado), con los horarios exactos de corte y colecta de Mercado Livre.
 - **Hoja de pedido imprimible**, etiqueta de envío, checklist de armado y estados: pendiente → en armado → conferido → despachado.
+- **Tomar pedidos desde el celular**: cada colaborador toma sus pedidos (por defecto hasta 20), quedan a su nombre para todos y se imprimen en orden de urgencia.
+- **Excel de informes**: pedidos conferidos por fecha, con cliente, cuenta de ML, venta, orden Ecom, producto, quién lo armó y a qué hora.
 - **Usuarios y permisos**: el admin crea a cada colaborador y elige qué pestañas, tipos de envío y acciones ve.
 - **Control del admin**: resumen del día, rendimiento por persona, alertas de atraso y registro de actividad.
 - **Pós-venda**: mensajes, preguntas y reclamos de Mercado Livre en un solo lugar.

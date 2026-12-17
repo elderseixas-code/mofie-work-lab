@@ -30,13 +30,13 @@ const COLS_A = ['fecha', 'usuarioId', 'usuario', 'accion', 'pedido', 'detalle'];
 const PERMISOS_BASE = {
   tabs: { pedidos: true, hoy: true, manana: true, picking: true, mensajes: false, whatsapp: false },
   logistica: [], // vacío = todos los tipos de envío
-  acciones: { armar: true, conferir: true, despachar: false, reiniciar: false, etiqueta: true, imprimir: true, verValores: false, verComprador: true, responder: false },
+  acciones: { tomar: true, armar: true, conferir: true, despachar: false, reiniciar: false, etiqueta: true, imprimir: true, verValores: false, verComprador: true, responder: false, exportar: false },
   soloAsignados: false
 };
 const PERMISOS_ADMIN = {
   tabs: { pedidos: true, hoy: true, manana: true, picking: true, mensajes: true, whatsapp: true },
   logistica: [],
-  acciones: { armar: true, conferir: true, despachar: true, reiniciar: true, etiqueta: true, imprimir: true, verValores: true, verComprador: true, responder: true },
+  acciones: { tomar: true, armar: true, conferir: true, despachar: true, reiniciar: true, etiqueta: true, imprimir: true, verValores: true, verComprador: true, responder: true, exportar: true },
   soloAsignados: false
 };
 
@@ -532,7 +532,7 @@ function vacioEstado_(id) { return { id, estado: 'pendiente', checks: {}, asigna
 function api_estado(token) {
   const u = auth_(token);
   const d = leerDatos_();
-  return { usuario: u, conectado: !!tokensML_(), cuenta: d.cuenta, ultimaSync: d.ultimaSync, errorSync: d.errorSync, dias: DIAS_ATRAS };
+  return { usuario: u, conectado: !!tokensML_(), cuenta: d.cuenta, ultimaSync: d.ultimaSync, errorSync: d.errorSync, dias: DIAS_ATRAS, maxToma: maxToma_() };
 }
 
 function puedeVer_(u, p, e) {
@@ -572,7 +572,7 @@ function api_sync(token) {
   return sincronizar_();
 }
 
-function estadoParaAccion_(u, id) {
+function estadoParaAccion_(u, id, sinBloqueo) {
   const r = paquetesPara_(u);
   const p = r.paquetes.find(x => x.id === String(id));
   if (!p) throw new Error('NO_PEDIDO');
@@ -580,7 +580,8 @@ function estadoParaAccion_(u, id) {
   let e = tabla.find(x => x.id === p.id);
   if (!e) e = Object.assign(vacioEstado_(p.id), { limite: p.envio.limiteDespacho || '', logistica: p.envio.logistica, unidades: p.unidades });
   e.checks = e.checks || {}; e.historial = e.historial || [];
-  return { p, e };
+  if (!sinBloqueo && e.asignado && e.asignado !== u.id && u.rol !== 'admin') throw new Error('TOMADO');
+  return { p, e, d: r.d };
 }
 function salidaEstado_(e) {
   const n = {}; usuarios_().forEach(x => n[x.id] = x.nombre || x.usuario);
@@ -615,12 +616,13 @@ function api_setEstado(token, id, estado) {
   const req = { armando: 'armar', controlado: 'conferir', despachado: 'despachar', pendiente: 'reiniciar' }[estado];
   if (!u.permisos.acciones[req]) throw new Error('SIN_PERMISO');
   return conLock_(() => {
-    const r = estadoParaAccion_(u, id), p = r.p, e = r.e;
+    const r = estadoParaAccion_(u, id, estado === 'despachado'), p = r.p, e = r.e;
     const ahora = new Date().toISOString();
     if (estado === 'controlado') {
       if (p.lineas.some(l => (e.checks[l.id] || 0) < l.cantidad)) throw new Error('FALTAN');
       e.conferidoPor = u.id; e.conferidoEn = ahora;
       if (!e.armadoEn) { e.armadoPor = u.id; e.armadoEn = ahora; }
+      registrarPreparado_(r.d || leerDatos_(), p, e);
     }
     if (estado === 'despachado') {
       if (e.estado !== 'controlado') throw new Error('NO_CONFERIDO');
@@ -1263,4 +1265,121 @@ function api_soporteNoLeidos(token) {
   }
   const leidos = {};
   return msgs.filter(m => !esAdm_(m) && m.fecha > (leidos[m.hilo] !== undefined ? leidos[m.hilo] : (leidos[m.hilo] = soporteLeido_('SOP_A_' + m.hilo)))).length;
+}
+
+
+// ---------- Tomar pedidos (cada colaborador elige los suyos) ----------
+function maxToma_() { return Math.max(1, Math.min(200, Number(props().getProperty('MAX_TOMA')) || 20)); }
+
+// Marca los pedidos elegidos a nombre del colaborador. Nadie más los puede tomar ni armar.
+// Devuelve los tomados ordenados por urgencia (límite de despacho), listos para imprimir.
+function api_tomar(token, ids) {
+  const u = auth_(token);
+  if (!u.permisos.acciones.tomar) throw new Error('SIN_PERMISO');
+  const pedidos = {}; (ids || []).slice(0, 300).forEach(id => pedidos[String(id)] = 1);
+  return conLock_(() => {
+    const paqs = paquetesPara_(u).paquetes;
+    const tabla = leerTabla_('Estados', COLS_E);
+    const nombres = {}; usuarios_().forEach(x => nombres[x.id] = x.nombre || x.usuario);
+    const visibles = {}; paqs.forEach(p => visibles[p.id] = p);
+    const max = maxToma_();
+    const activos = tabla.filter(e => e.asignado === u.id && e.estado !== 'despachado' && e.estado !== 'controlado' && visibles[e.id]).length;
+    let cupo = u.rol === 'admin' ? Infinity : max - activos;
+    const tomados = [], ocupados = [], sinCupo = [], ahora = new Date().toISOString();
+    paqs.filter(p => pedidos[p.id]).forEach(p => {
+      if (['despachado', 'controlado'].indexOf(p.deposito.estado) >= 0) return;
+      let e = tabla.find(x => x.id === p.id);
+      if (e && e.asignado && e.asignado !== u.id) { ocupados.push({ id: p.id, nombre: nombres[e.asignado] || '' }); return; }
+      if (e && e.asignado === u.id) { tomados.push(p.id); return; }
+      if (cupo <= 0) { sinCupo.push(p.id); return; }
+      if (!e) { e = Object.assign(vacioEstado_(p.id), { limite: p.envio.limiteDespacho || '', logistica: p.envio.logistica, unidades: p.unidades }); tabla.push(e); }
+      e.asignado = u.id; e.actualizado = ahora;
+      guardarFila_('Estados', COLS_E, e);
+      cupo--; tomados.push(p.id);
+    });
+    if (tomados.length) registrar_(u, 'tomar', tomados.slice(0, 50).join(','), String(tomados.length));
+    return { tomados, ocupados, sinCupo, max };
+  });
+}
+
+// Suelta pedidos propios que todavía no se conferieron (el admin puede soltar cualquiera).
+function api_soltar(token, ids) {
+  const u = auth_(token);
+  const pedidos = {}; (ids || []).slice(0, 300).forEach(id => pedidos[String(id)] = 1);
+  return conLock_(() => {
+    const sueltos = [];
+    leerTabla_('Estados', COLS_E).forEach(e => {
+      if (!pedidos[e.id] || !e.asignado) return;
+      if (e.asignado !== u.id && u.rol !== 'admin') return;
+      if (['despachado', 'controlado'].indexOf(e.estado) >= 0) return;
+      e.asignado = ''; e.actualizado = new Date().toISOString();
+      guardarFila_('Estados', COLS_E, e); sueltos.push(e.id);
+    });
+    if (sueltos.length) registrar_(u, 'soltar', sueltos.slice(0, 50).join(','), String(sueltos.length));
+    return { sueltos };
+  });
+}
+
+function api_ajustes(token) { auth_(token, true); return { maxToma: maxToma_() }; }
+function api_guardarAjustes(token, a) {
+  const adm = auth_(token, true);
+  const n = Math.round(Number(a && a.maxToma));
+  if (!(n >= 1 && n <= 200)) throw new Error('AJUSTE');
+  props().setProperty('MAX_TOMA', String(n));
+  registrar_(adm, 'ajustes', '', 'maxToma=' + n);
+  return { maxToma: n };
+}
+
+// ---------- Registro permanente de lo preparado (para informes) ----------
+const COLS_P = ['clave', 'fecha', 'paquete', 'venta', 'pack', 'linea', 'cliente', 'contaML', 'ordenEcom', 'sku', 'producto', 'variacion', 'cantidad', 'logistica', 'limite', 'armadoPor', 'armadoEn', 'conferidoPor', 'conferidoEn'];
+function filasPreparado_(p, e, nombres) {
+  return p.lineas.map(l => ({
+    clave: p.id + '|' + l.id, fecha: p.fecha, paquete: p.id, venta: l.venta, pack: p.packId || '', linea: l.id,
+    cliente: (p.comprador && p.comprador.nombre) || p.envio.destinatario || '', contaML: (p.comprador && p.comprador.nick) || '',
+    ordenEcom: '', sku: l.sku || '', producto: l.titulo || '', variacion: (l.variacion || []).map(a => a.n + ': ' + a.v).join(' · '),
+    cantidad: l.cantidad, logistica: p.envio.logistica || '', limite: p.envio.limiteDespacho || '',
+    armadoPor: nombres[e.armadoPor] || e.armadoPor || '', armadoEn: e.armadoEn || '', conferidoPor: nombres[e.conferidoPor] || e.conferidoPor || '', conferidoEn: e.conferidoEn || ''
+  }));
+}
+function registrarPreparado_(d, p, e) {
+  try {
+    const nombres = {}; usuarios_().forEach(x => nombres[x.id] = x.nombre || x.usuario);
+    // p viene filtrado por permisos del usuario: tomo los datos completos del pedido
+    const full = armarPaquetes_(d).find(x => x.id === p.id) || p;
+    agregarFilas_(hoja_('Preparados', COLS_P), filasPreparado_(full, e, nombres).map(f => filaDe_(f, COLS_P)));
+  } catch (err) { console.error('registrarPreparado_', err); }
+}
+
+// Informe para Excel: líneas preparadas (conferidas) entre dos fechas (YYYY-MM-DD, hora de Brasil).
+function api_informe(token, desde, hasta) {
+  const u = auth_(token);
+  if (!u.permisos.acciones.exportar) throw new Error('SIN_PERMISO');
+  const re = /^\d{4}-\d{2}-\d{2}$/;
+  if (!re.test(desde) || !re.test(hasta) || desde > hasta) throw new Error('FECHAS');
+  const dia = iso => iso ? Utilities.formatDate(new Date(iso), TZ, 'yyyy-MM-dd') : '';
+  const enRango = iso => { const x = dia(iso); return x && x >= desde && x <= hasta; };
+  const filas = {};
+  leerTabla_('Preparados', COLS_P, 50000).forEach(f => { if (enRango(f.conferidoEn)) filas[f.clave] = f; });
+  // pedidos conferidos antes de existir el registro y que siguen en la caché de Mercado Livre
+  const d = leerDatos_();
+  const est = {}; leerTabla_('Estados', COLS_E).forEach(e => est[e.id] = e);
+  const nombres = {}; usuarios_().forEach(x => nombres[x.id] = x.nombre || x.usuario);
+  armarPaquetes_(d).forEach(p => {
+    const e = est[p.id];
+    if (!e || !e.conferidoEn || !enRango(e.conferidoEn)) return;
+    filasPreparado_(p, e, nombres).forEach(f => { if (!filas[f.clave]) filas[f.clave] = f; });
+  });
+  const verCliente = u.permisos.acciones.verComprador;
+  const salida = Object.values(filas).map(f => {
+    const e = est[f.paquete] || {};
+    const o = {}; COLS_P.forEach(c => o[c] = f[c] === undefined ? '' : f[c]);
+    o.cantidad = Number(o.cantidad) || 0;
+    o.estado = e.estado || 'controlado';
+    o.despachadoEn = e.despachadoEn || '';
+    o.despachadoPor = nombres[e.despachadoPor] || e.despachadoPor || '';
+    if (!verCliente) { o.cliente = ''; o.contaML = ''; }
+    return o;
+  }).sort((a, b) => String(a.conferidoEn).localeCompare(String(b.conferidoEn)));
+  registrar_(u, 'informe', '', desde + ' → ' + hasta + ' (' + salida.length + ')');
+  return { desde, hasta, filas: salida, cuenta: (d.cuenta && d.cuenta.nickname) || '' };
 }

@@ -305,6 +305,11 @@ main{max-width:1240px;margin:auto;padding:20px 16px 120px}
 .selbar button.pri{background:var(--grad);border:0}
 .demo{font-size:13px;color:var(--mut);margin:0 0 14px}
 .asig{display:inline-flex;align-self:flex-start;font-size:13px;font-weight:700;color:var(--ink);background:var(--card2);border:1px solid var(--line2);border-radius:999px;padding:3px 10px}
+#bTomarProx{white-space:nowrap}
+@media(max-width:700px){#bTomarProx,#bExcel{flex:1 1 100%;min-height:50px;font-size:16px}}
+.asig.mio{background:var(--priS);border-color:var(--pri);color:var(--pri2)}
+.asig.otro{background:#F2F3F7;color:var(--mut)}
+.card:has(.asig.otro){opacity:.78}
 .selbar select{min-height:44px;background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.18)}
 .selbar select option{color:#14163a}
 .vtit button{align-self:center}
@@ -395,6 +400,8 @@ h3.sec .tc.alerta{background:var(--rojo);color:#fff;border-color:var(--rojo)}
         <option value="xd_drop_off" data-t="log_xd_drop_off"></option>
         <option value="fulfillment" data-t="log_fulfillment"></option>
       </select>
+      <button type="button" class="pri oculto" id="bTomarProx"></button>
+      <button type="button" class="oculto" id="bExcel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13l3 4M12 13l-3 4"/></svg><span data-t="bajarExcel"></span></button>
     </div>
     <div class="barra"><div class="chips" id="chips"></div></div>
     <div class="grid" id="lista"></div>
@@ -413,6 +420,7 @@ h3.sec .tc.alerta{background:var(--rojo);color:#fff;border-color:var(--rojo)}
 
   <section id="vEquipo" class="oculto">
     <div class="vtit"><h2 data-t="tabEquipo"></h2><span data-t="equipoSub"></span><span style="flex:1"></span><button class="pri" id="eqNuevo" data-t="nuevoColab"></button></div>
+    <div class="bloque" id="eqAjuste" style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:14px"><label style="flex:1;min-width:220px"><b data-t="maxTomaTit"></b><br><small data-t="maxTomaAyuda" style="color:var(--mut)"></small><input type="number" id="eqMax" min="1" max="200" style="margin-top:6px;max-width:140px"></label><button id="eqMaxG" data-t="guardar"></button></div>
     <div class="ulist" id="eqLista"></div>
   </section>
 
@@ -441,6 +449,8 @@ h3.sec .tc.alerta{background:var(--rojo);color:#fff;border-color:var(--rojo)}
 
 <div class="selbar oculto" id="selbar">
   <span id="selN"></span>
+  <button id="bSelTomar" class="pri" data-t="tomarImprimir"></button>
+  <button id="bSelSoltar" data-t="soltar"></button>
   <button id="bSelImp" class="pri" data-t="imprimirHojas"></button>
   <button id="bSelPick" data-t="pickingDeEstos"></button>
   <select id="selAsig" class="oculto" aria-label="Asignar"></select>
@@ -659,6 +669,41 @@ const TX = {
   copiado: ['Separação copiada. Cole no Excel ou no Google Planilhas.', 'Picking copiado. Pegalo en Excel o Google Sheets.', 'Picking list copied. Paste it into Excel or Google Sheets.'],
   noCopiado: ['Não foi possível copiar automaticamente.', 'No se pudo copiar automáticamente.', 'Could not copy automatically.'],
   cerrar: ['Fechar', 'Cerrar', 'Close'],
+  a_tomar: ['Pegar pedidos para montar', 'Tomar pedidos para armar', 'Take orders to pack'],
+  a_exportar: ['Baixar Excel de relatórios', 'Bajar Excel de informes', 'Download Excel reports'],
+  f_mios: ['Meus', 'Míos', 'Mine'],
+  tomarProx: ['Pegar os próximos {n}', 'Tomar los próximos {n}', 'Take next {n}'],
+  tomarImprimir: ['Pegar e imprimir', 'Tomar e imprimir', 'Take and print'],
+  tomarImprimirN: ['Pegar e imprimir ({n})', 'Tomar e imprimir ({n})', 'Take and print ({n})'],
+  tomarN: ['Pegar ({n})', 'Tomar ({n})', 'Take ({n})'],
+  soltar: ['Soltar', 'Soltar', 'Release'],
+  conmigo: ['Com você', 'Con vos', 'With you'],
+  conX: ['Com {n}', 'Con {n}', 'With {n}'],
+  tomadosOk: ['{n} pedido(s) agora estão com você, em ordem de urgência.', '{n} pedido(s) ahora están con vos, en orden de urgencia.', '{n} order(s) are now yours, by urgency.'],
+  tomadosOcupados: ['{n} já estavam com outra pessoa ({q}).', '{n} ya estaban con otra persona ({q}).', '{n} were already taken ({q}).'],
+  tomadosLimite: ['Limite: {n} pedidos por pessoa ao mesmo tempo.', 'Límite: {n} pedidos por persona a la vez.', 'Limit: {n} orders per person at a time.'],
+  soltadosOk: ['{n} pedido(s) liberado(s).', '{n} pedido(s) liberado(s).', '{n} order(s) released.'],
+  bajarExcel: ['Baixar Excel', 'Bajar Excel', 'Download Excel'],
+  excelAyuda: ['Pedidos conferidos no período: cliente, conta do ML, venda, ordem Ecom, produto, quem montou e a que horas.', 'Pedidos conferidos en el período: cliente, cuenta de ML, venta, orden Ecom, producto, quién lo armó y a qué hora.', 'Orders checked in the period: customer, ML account, sale, Ecom order, product, who packed it and when.'],
+  xHoy: ['Hoje', 'Hoy', 'Today'], xAyer: ['Ontem', 'Ayer', 'Yesterday'], x7: ['Últimos 7 dias', 'Últimos 7 días', 'Last 7 days'], x30: ['Últimos 30 dias', 'Últimos 30 días', 'Last 30 days'],
+  desde: ['De', 'Desde', 'From'], hasta: ['Até', 'Hasta', 'To'],
+  excelGenerando: ['Gerando…', 'Generando…', 'Generating…'],
+  excelVacio: ['Nenhum pedido conferido nesse período.', 'No hay pedidos conferidos en ese período.', 'No checked orders in that period.'],
+  excelListo: ['Pronto: {n} pedidos no arquivo.', 'Listo: {n} pedidos en el archivo.', 'Done: {n} orders in the file.'],
+  excelSinLib: ['Não foi possível carregar o gerador de Excel. Verifique a internet e tente de novo.', 'No se pudo cargar el generador de Excel. Revisá internet y probá de nuevo.', 'Could not load the Excel generator. Check your connection and try again.'],
+  excelTitulo: ['Mofie Work Lab · Relatório de pedidos', 'Mofie Work Lab · Informe de pedidos', 'Mofie Work Lab · Orders report'],
+  xhResumen: ['Resumo', 'Resumen', 'Summary'], xhPedidos: ['Pedidos', 'Pedidos', 'Orders'],
+  xcDia: ['Dia', 'Día', 'Day'], xcCliente: ['Cliente', 'Cliente', 'Customer'], xcContaML: ['Conta ML', 'Cuenta ML', 'ML account'], xcVenta: ['Venda ML', 'Venta ML', 'ML sale'], xcPack: ['Pack', 'Pack', 'Pack'],
+  xcEcom: ['Ordem Ecom', 'Orden Ecom', 'Ecom order'], xcSku: ['SKU', 'SKU', 'SKU'], xcProducto: ['Produto', 'Producto', 'Product'], xcVariacion: ['Variação', 'Variación', 'Variation'], xcCantidad: ['Quantidade', 'Cantidad', 'Quantity'],
+  xcEnvio: ['Envio', 'Envío', 'Shipping'], xcPreparo: ['Montado por', 'Armado por', 'Packed by'], xcInicio: ['Início da montagem', 'Inicio del armado', 'Packing started'], xcConfirio: ['Conferido por', 'Controlado por', 'Checked by'],
+  xcConferido: ['Conferido em', 'Controlado el', 'Checked at'], xcLimite: ['Limite de envio', 'Límite de envío', 'Ship by'], xcEstado: ['Estado', 'Estado', 'Status'], xcDespachado: ['Despachado em', 'Despachado el', 'Dispatched at'],
+  xcPedidos: ['Pedidos', 'Pedidos', 'Orders'], xcUnidades: ['Unidades', 'Unidades', 'Units'],
+  err_TOMADO: ['Este pedido está com outra pessoa. Peça para ela soltar ou fale com o admin.', 'Este pedido está con otra persona. Pedile que lo suelte o hablá con el admin.', 'This order is taken by someone else. Ask them to release it or talk to the admin.'],
+  err_FECHAS: ['Escolha datas válidas.', 'Elegí fechas válidas.', 'Choose valid dates.'],
+  err_AJUSTE: ['Escolha um número entre 1 e 200.', 'Elegí un número entre 1 y 200.', 'Choose a number from 1 to 200.'],
+  maxTomaTit: ['Pedidos por pessoa ao mesmo tempo', 'Pedidos por persona a la vez', 'Orders per person at a time'],
+  maxTomaAyuda: ['Quantos pedidos cada colaborador pode pegar para montar antes de conferir.', 'Cuántos pedidos puede tomar cada colaborador para armar antes de controlar.', 'How many orders each team member can take before checking them.'],
+  guardar: ['Salvar', 'Guardar', 'Save'],
   labAbrir: ['Abrir suporte MOFIE LAB', 'Abrir soporte MOFIE LAB', 'Open MOFIE LAB support'],
   labSub: ['Suporte da ferramenta', 'Soporte de la herramienta', 'Tool support'],
   labSubAdm: ['Dúvidas dos colaboradores', 'Dudas de los colaboradores', 'Team questions'],
@@ -759,7 +804,6 @@ const TX = {
   equipoSub: ['Crie colaboradores e escolha o que cada um vê e pode fazer.', 'Creá colaboradores y elegí qué ve y qué puede hacer cada uno.', 'Create users and choose what each one sees and can do.'],
   nuevoColab: ['Novo colaborador', 'Nuevo colaborador', 'New team member'],
   editarUsuario: ['Editar usuário', 'Editar usuario', 'Edit user'],
-  guardar: ['Salvar', 'Guardar', 'Save'],
   guardado: ['Salvo', 'Guardado', 'Saved'],
   activo: ['Ativo', 'Activo', 'Active'],
   inactivo: ['Inativo', 'Inactivo', 'Inactive'],
@@ -1047,6 +1091,11 @@ const servidor = {
   rcLista: () => gasCall('api_mlReclamos', token),
   rcMensajes: id => gasCall('api_mlReclamoMensajes', token, id),
   rcEnviar: (id, x) => gasCall('api_mlReclamoEnviar', token, id, x),
+  tomar: ids => gasCall('api_tomar', token, ids),
+  soltar: ids => gasCall('api_soltar', token, ids),
+  ajustes: () => gasCall('api_ajustes', token),
+  guardarAjustes: a => gasCall('api_guardarAjustes', token, a),
+  informe: (a, b) => gasCall('api_informe', token, a, b),
   soporte: h => gasCall('api_soporte', token, h || ''),
   soporteHilos: () => gasCall('api_soporteHilos', token),
   soporteEnviar: (x, h) => gasCall('api_soporteEnviar', token, x, h || ''),
@@ -1101,8 +1150,8 @@ function datosDemo() {
   });
 }
 // ---------- Modo demonstração (sem servidor): usuários, permissões e controle em memória ----------
-const PERM_TODO = { tabs: { pedidos: true, hoy: true, manana: true, picking: true, mensajes: true, whatsapp: true }, logistica: [], acciones: { armar: true, conferir: true, despachar: true, reiniciar: true, etiqueta: true, imprimir: true, verValores: true, verComprador: true, responder: true }, soloAsignados: false };
-const PERM_BASE = { tabs: { pedidos: true, hoy: true, manana: true, picking: true, mensajes: false, whatsapp: false }, logistica: [], acciones: { armar: true, conferir: true, despachar: false, reiniciar: false, etiqueta: true, imprimir: true, verValores: false, verComprador: true, responder: false }, soloAsignados: false };
+const PERM_TODO = { tabs: { pedidos: true, hoy: true, manana: true, picking: true, mensajes: true, whatsapp: true }, logistica: [], acciones: { tomar: true, armar: true, conferir: true, despachar: true, reiniciar: true, etiqueta: true, imprimir: true, verValores: true, verComprador: true, responder: true, exportar: true }, soloAsignados: false };
+const PERM_BASE = { tabs: { pedidos: true, hoy: true, manana: true, picking: true, mensajes: false, whatsapp: false }, logistica: [], acciones: { tomar: true, exportar: false, armar: true, conferir: true, despachar: false, reiniciar: false, etiqueta: true, imprimir: true, verValores: false, verComprador: true, responder: false }, soloAsignados: false };
 const copia = o => JSON.parse(JSON.stringify(o));
 const demo = {
   yo: null, datos: null, log: [], meta: {},
@@ -1148,7 +1197,7 @@ const demo = {
     return { token: 'demo', usuario: this.yo };
   },
   async logout() { if (this.yo) this.reg('logout'); this.yo = null; },
-  async estado() { if (!this.yo) throw this.error('NO_SESION'); return { usuario: this.yo, conectado: true, cuenta: { nickname: 'PROYECTOCOLOR.BR (demo)' }, ultimaSync: new Date().toISOString(), dias: 15 }; },
+  async estado() { if (!this.yo) throw this.error('NO_SESION'); return { usuario: this.yo, conectado: true, cuenta: { nickname: 'PROYECTOCOLOR.BR (demo)' }, ultimaSync: new Date().toISOString(), dias: 15, maxToma: this.maxToma }; },
   async paquetes() {
     if (!this.yo) throw this.error('NO_SESION');
     const dia = { self_service: { corte: '12:00', desde: '12:00', hasta: '14:00' }, cross_docking: { corte: '15:00', desde: '15:00', hasta: '18:00' }, drop_off: { corte: '17:00' } };
@@ -1158,11 +1207,11 @@ const demo = {
   },
   async sync() { this.reg('actualizar'); return { ok: true, ultimaSync: new Date().toISOString() }; },
   puede(k) { if (!this.yo.permisos.acciones[k]) throw this.error('SIN_PERMISO'); },
-  propio(id) { const p = this.datos.find(x => x.id === id); if (!p || !this.visibles().some(x => x.id === id)) throw this.error('NO_PEDIDO'); return p; },
+  propio(id, libre) { const p = this.datos.find(x => x.id === id); if (!p || !this.visibles().some(x => x.id === id)) throw this.error('NO_PEDIDO'); const a = this.meta[id].asignado; if (!libre && a && a !== this.yo.id && this.yo.rol !== 'admin') throw this.error('TOMADO'); return p; },
   salida(p) { const m = this.meta[p.id]; return Object.assign(copia(p.deposito), { asignado: m.asignado, asignadoNombre: (this.cuentas.find(u => u.id === m.asignado) || {}).nombre || '' }); },
   async setEstado(id, estado) {
     this.puede({ armando: 'armar', controlado: 'conferir', despachado: 'despachar', pendiente: 'reiniciar' }[estado]);
-    const p = this.propio(id), d = p.deposito, m = this.meta[id], ahora = new Date().toISOString();
+    const p = this.propio(id, estado === 'despachado'), d = p.deposito, m = this.meta[id], ahora = new Date().toISOString();
     if (estado === 'controlado') { if (p.lineas.some(l => (d.checks[l.id] || 0) < l.cantidad)) throw this.error('FALTAN'); m.conferidoPor = this.yo.id; m.conferidoEn = ahora; }
     if (estado === 'despachado') { if (d.estado !== 'controlado') throw this.error('NO_CONFERIDO'); m.despachadoPor = this.yo.id; m.despachadoEn = ahora; }
     if (estado === 'pendiente') { d.checks = {}; Object.assign(m, { armadoPor: '', armadoEn: '', conferidoPor: '', conferidoEn: '', despachadoPor: '', despachadoEn: '' }); }
@@ -1289,6 +1338,27 @@ const demo = {
   async rcMensajes(id) { this.verMsj(); return this.ml.reclamos.find(x => x.id === id).msgs.map(m => Object.assign({}, m, { foto: m.dir === 'out' ? this.fotoDe(m.por) : '' })); },
   async rcEnviar(id, texto) { this.verMsj(true); const c = this.ml.reclamos.find(x => x.id === id); const m = { id: 'o' + Date.now(), dir: 'out', texto, fecha: new Date().toISOString(), estado: 'delivered', por: this.yo.id, porNombre: this.yo.nombre }; c.msgs.push(m); this.reg('ml_reclamo', id, texto.slice(0, 60)); return m; },
   async resumenMsj() { const tb = this.yo.permisos.tabs; if (!tb.mensajes && !tb.whatsapp) return { wa: 0, ml: 0, preguntas: 0, reclamos: 0 }; this.initMsj(); if (!tb.mensajes) return { wa: this.wa.chats.reduce((a, c) => a + c.noLeidos, 0), ml: 0, preguntas: 0, reclamos: 0 }; return { reclamos: this.ml.reclamos.length, wa: tb.whatsapp ? this.wa.chats.reduce((a, c) => a + c.noLeidos, 0) : 0, ml: this.ml.chats.reduce((a, c) => a + c.noLeidos, 0), preguntas: this.ml.preguntas.length }; },
+  maxToma: 20,
+  async tomar(ids) {
+    this.puede('tomar'); const vis = this.visibles(), tomados = [], ocupados = [], sinCupo = [];
+    let cupo = this.yo.rol === 'admin' ? 1e9 : this.maxToma - vis.filter(p => this.meta[p.id].asignado === this.yo.id && ['pendiente', 'armando'].includes(p.deposito.estado)).length;
+    vis.filter(p => ids.includes(p.id) && ['pendiente', 'armando'].includes(p.deposito.estado)).forEach(p => { const m = this.meta[p.id];
+      if (m.asignado && m.asignado !== this.yo.id) { ocupados.push({ id: p.id, nombre: (this.cuentas.find(u => u.id === m.asignado) || {}).nombre || '' }); return; }
+      if (m.asignado === this.yo.id) { tomados.push(p.id); return; }
+      if (cupo <= 0) { sinCupo.push(p.id); return; } m.asignado = this.yo.id; cupo--; tomados.push(p.id); });
+    this.reg('tomar', tomados.join(','), String(tomados.length)); return { tomados, ocupados, sinCupo, max: this.maxToma };
+  },
+  async soltar(ids) { const sueltos = []; ids.forEach(id => { const m = this.meta[id], p = this.datos.find(x => x.id === id); if (m && m.asignado && (m.asignado === this.yo.id || this.yo.rol === 'admin') && ['pendiente', 'armando'].includes(p.deposito.estado)) { m.asignado = ''; sueltos.push(id); } }); this.reg('soltar', sueltos.join(',')); return { sueltos }; },
+  async ajustes() { this.admin(); return { maxToma: this.maxToma }; },
+  async guardarAjustes(a) { this.admin(); const n = Math.round(a.maxToma); if (!(n >= 1 && n <= 200)) throw this.error('AJUSTE'); this.maxToma = n; return { maxToma: n }; },
+  async informe(desde, hasta) {
+    this.puede('exportar'); const nom = id => (this.cuentas.find(u => u.id === id) || {}).nombre || id || '';
+    const dia = iso => iso ? ymd(new Date(iso)) : '';
+    const filas = [];
+    this.datos.forEach(p => { const m = this.meta[p.id]; if (!m.conferidoEn || dia(m.conferidoEn) < desde || dia(m.conferidoEn) > hasta) return;
+      p.lineas.forEach(l => filas.push({ paquete: p.id, venta: l.venta, pack: p.packId || '', cliente: p.comprador.nombre, contaML: p.comprador.nick, ordenEcom: '', sku: l.sku, producto: l.titulo, variacion: l.variacion.map(a => a.n + ': ' + a.v).join(' · '), cantidad: l.cantidad, logistica: p.envio.logistica, limite: p.envio.limiteDespacho, armadoPor: nom(m.armadoPor), armadoEn: m.armadoEn, conferidoPor: nom(m.conferidoPor), conferidoEn: m.conferidoEn, estado: p.deposito.estado, despachadoEn: m.despachadoEn || '' })); });
+    return { desde, hasta, filas };
+  },
   sop: null, sopLeido: {},
   initSop() { if (this.sop) return; const n = Date.now(); this.sop = [{ id: 's1', hilo: 'u2', de: 'u2', deNombre: 'Carla', esAdmin: false, texto: 'Oi! Quando marco "conferido", o pedido some da lista de hoje?', fecha: new Date(n - 25 * 60e3).toISOString() }]; },
   async soporte(h) { this.initSop(); const adm = this.yo.rol === 'admin'; const hilo = adm ? h : this.yo.id; if (!hilo) throw this.error('SOPORTE_HILO'); this.sopLeido[(adm ? 'A_' : 'U_') + hilo] = new Date().toISOString(); return this.sop.filter(m => m.hilo === hilo).map(m => Object.assign({}, m, { foto: this.fotoDe(m.de) })); },
@@ -1311,6 +1381,7 @@ let vista = 'pedidos', paquetes = [], filtro = 'todos', filtroPick = 'preparar',
 // ---------- Lista de pedidos ----------
 const FILTROS = [
   ['preparar', p => ['pendiente', 'armando'].includes(p.deposito.estado)],
+  ['mios', p => !!yo && p.deposito.asignado === yo.id && ['pendiente', 'armando'].includes(p.deposito.estado)],
   ['pendiente', p => p.deposito.estado === 'pendiente'],
   ['armando', p => p.deposito.estado === 'armando'],
   ['controlado', p => p.deposito.estado === 'controlado'],
@@ -1374,7 +1445,7 @@ function cardHTML(p) {
     <div class="items">${items}</div>
     <div class="pie"><span class="mono">${p.unidades} ${plural(p.unidades, 'u1', 'uN')}</span><div class="prog"><i style="width:${pct}%"></i></div><span class="mono">${pct}%</span></div>
     ${p.notas.length ? `<div class="err">${t('tieneNota')}</div>` : ''}
-    ${p.deposito.asignadoNombre ? `<div class="asig">→ ${esc(p.deposito.asignadoNombre)}</div>` : ''}
+    ${p.deposito.asignado ? `<div class="asig${yo && p.deposito.asignado === yo.id ? ' mio' : ' otro'}">${yo && p.deposito.asignado === yo.id ? esc(t('conmigo')) : '🔒 ' + esc(t('conX', { n: p.deposito.asignadoNombre || '?' }))}</div>` : ''}
   </article>`;
 }
 function renderKpis() {
@@ -1394,6 +1465,7 @@ function render() {
   const v = visibles();
   $('lista').innerHTML = v.length ? v.map(cardHTML).join('') : `<div class="vacio">${t('vacio')}</div>`;
   $('selbar').classList.toggle('oculto', !seleccion.size);
+  if (yo) pintarBarraPedidos();
   $('selN').textContent = t(seleccion.size === 1 ? 'sel1' : 'selN', { n: seleccion.size });
   pintarSelbar();
   renderPicking();
@@ -1570,7 +1642,7 @@ function pintarEstado(s) {
   }
   $('ultima').textContent = s.ultimaSync ? t('actualizado', { f: fmtFecha(s.ultimaSync) }) : t('sinActualizar');
 }
-async function cargarEstado() { ultimoEstado = await api.estado(); yo = ultimoEstado.usuario; pintarEstado(ultimoEstado); return ultimoEstado; }
+async function cargarEstado() { ultimoEstado = await api.estado(); yo = ultimoEstado.usuario; if (ultimoEstado.maxToma) maxToma = ultimoEstado.maxToma; pintarEstado(ultimoEstado); return ultimoEstado; }
 async function cargarPaquetes() {
   const r = await api.paquetes();
   paquetes = r.paquetes; agenda = r.agenda || null; equipo = r.equipo || [];
@@ -1587,7 +1659,7 @@ $('bSalir').onclick = async () => { await api.logout().catch(() => {}); yo = nul
 
 // ---------- Login e primeira instalação ----------
 async function mostrarLogin() {
-  $('login').classList.remove('oculto'); labHilo = null; labVisible();
+  $('login').classList.remove('oculto'); labHilo = null; labVisible(); filtro = 'preparar'; seleccion.clear();
   $('lErr').textContent = '';
   $('demoHint').classList.toggle('oculto', !esDemo);
   let setup = false;
@@ -1665,7 +1737,12 @@ function tab(k) {
 
 // ---------- Barra de seleção (admin pode atribuir) ----------
 function pintarSelbar() {
-  $('bSelImp').classList.toggle('oculto', !puede('imprimir'));
+  const sel = paquetes.filter(p => seleccion.has(p.id));
+  const libres = sel.filter(p => (!p.deposito.asignado || p.deposito.asignado === yo.id) && ['pendiente', 'armando'].includes(p.deposito.estado));
+  $('bSelTomar').classList.toggle('oculto', !puede('tomar') || !libres.length);
+  $('bSelTomar').textContent = t(puede('imprimir') ? 'tomarImprimirN' : 'tomarN', { n: libres.length });
+  $('bSelSoltar').classList.toggle('oculto', !sel.some(p => p.deposito.asignado && (p.deposito.asignado === yo.id || esAdmin()) && ['pendiente', 'armando'].includes(p.deposito.estado)));
+  $('bSelImp').classList.toggle('oculto', !puede('imprimir') || (puede('tomar') && libres.length === sel.length));
   $('bSelPick').classList.toggle('oculto', !(yo && yo.permisos.tabs.picking !== false));
   $('selAsig').classList.toggle('oculto', !esAdmin());
   if (esAdmin()) $('selAsig').innerHTML = `<option value="">${t('asignarA')}</option><option value="-">${t('sinAsignar')}</option>` + equipo.map(u => `<option value="${esc(u.id)}">${esc(u.nombre)}</option>`).join('');
@@ -1677,10 +1754,11 @@ $('selAsig').onchange = async () => {
 
 // ---------- Admin: Equipe ----------
 let usuariosLista = [];
-const ACCIONES = ['armar', 'conferir', 'despachar', 'reiniciar', 'etiqueta', 'imprimir', 'verValores', 'verComprador', 'responder'];
+const ACCIONES = ['tomar', 'armar', 'conferir', 'despachar', 'reiniciar', 'etiqueta', 'imprimir', 'verValores', 'verComprador', 'responder', 'exportar'];
 const TIPOS = ['cross_docking', 'self_service', 'drop_off', 'xd_drop_off', 'fulfillment'];
 async function renderEquipo() {
   $('eqLista').innerHTML = `<div class="vacio">${t('conectando')}</div>`;
+  $('eqMax').value = maxToma; api.ajustes().then(r => { maxToma = r.maxToma; $('eqMax').value = r.maxToma; }).catch(() => {});
   try { usuariosLista = await api.usuarios(); } catch (e) { manejarError(e); $('eqLista').innerHTML = `<div class="vacio">${esc(msgError(e))}</div>`; return; }
   $('eqLista').innerHTML = usuariosLista.map(u => {
     const pm = u.permisos, nAcc = ACCIONES.filter(a => pm.acciones[a]).length;
@@ -1699,6 +1777,7 @@ async function renderEquipo() {
   }).join('');
 }
 $('eqNuevo').onclick = () => abrirUsuario(null);
+$('eqMaxG').onclick = async () => { try { const r = await api.guardarAjustes({ maxToma: Number($('eqMax').value) }); maxToma = r.maxToma; avisar(t('guardado'), 2000); } catch (e) { manejarError(e); avisar(msgError(e), 4000); } };
 $('eqLista').onclick = e => { const b = e.target.closest('[data-edit]'); if (b) abrirUsuario(usuariosLista.find(u => u.id === b.dataset.edit)); };
 function sw(id, on, label, disabled) { return `<label class="sw"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} ${disabled ? 'disabled' : ''}><span></span>${esc(label)}</label>`; }
 function abrirUsuario(u) {
@@ -2111,6 +2190,104 @@ async function iniciar() {
   labVisible(); labContar();
   try { await cargarEstado(); tab(vista); await cargarPaquetes(); if (vista === 'inicio') cargarInicio(); if (yo.permisos.tabs.mensajes || yo.permisos.tabs.whatsapp) refrescarResumen(); }
   catch (e) { if (e.status === 401 || e.code === 'NO_SESION') return mostrarLogin(); avisar(msgError(e)); }
+}
+
+// ---------- Tomar pedidos e imprimir por urgencia ----------
+let maxToma = 20;
+function libresParaTomar() {
+  return visibles().filter(p => p.deposito.estado === 'pendiente' && !p.deposito.asignado);
+}
+function pintarBarraPedidos() {
+  const mios = paquetes.filter(p => p.deposito.asignado === yo.id && ['pendiente', 'armando'].includes(p.deposito.estado)).length;
+  const cupo = esAdmin() ? maxToma : Math.max(0, maxToma - mios);
+  const n = Math.min(cupo, libresParaTomar().length);
+  $('bTomarProx').classList.toggle('oculto', !puede('tomar') || !n);
+  $('bTomarProx').textContent = t('tomarProx', { n });
+  $('bTomarProx').dataset.n = n;
+  $('bExcel').classList.toggle('oculto', !puede('exportar'));
+}
+async function tomarPedidos(ids) {
+  if (!ids.length) return;
+  try {
+    const r = await api.tomar(ids);
+    let msg = t('tomadosOk', { n: r.tomados.length });
+    if (r.ocupados.length) msg += ' ' + t('tomadosOcupados', { n: r.ocupados.length, q: [...new Set(r.ocupados.map(o => o.nombre))].join(', ') });
+    if (r.sinCupo.length) msg += ' ' + t('tomadosLimite', { n: r.max });
+    avisar(msg, 6000);
+    seleccion.clear();
+    await cargarPaquetes();
+    const lista = paquetes.filter(p => r.tomados.includes(p.id)); // ya vienen ordenados por urgencia
+    filtro = 'mios'; render();
+    if (lista.length && puede('imprimir')) imprimirHojas(lista);
+  } catch (e) { manejarError(e); avisar(msgError(e), 5000); }
+}
+$('bTomarProx').onclick = () => tomarPedidos(libresParaTomar().slice(0, Number($('bTomarProx').dataset.n) || 0).map(p => p.id));
+$('bSelTomar').onclick = () => tomarPedidos(paquetes.filter(p => seleccion.has(p.id) && (!p.deposito.asignado || p.deposito.asignado === yo.id)).map(p => p.id));
+$('bSelSoltar').onclick = async () => {
+  try { const r = await api.soltar([...seleccion]); avisar(t('soltadosOk', { n: r.sueltos.length }), 3000); seleccion.clear(); await cargarPaquetes(); }
+  catch (e) { manejarError(e); avisar(msgError(e), 4000); }
+};
+
+// ---------- Excel de informes ----------
+let xlsxCarga = null;
+function cargarXLSX() {
+  if (window.XLSX) return Promise.resolve();
+  return xlsxCarga || (xlsxCarga = new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    sc.onload = res; sc.onerror = () => { xlsxCarga = null; rej(new Error('XLSX')); };
+    document.head.appendChild(sc);
+  }));
+}
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function abrirExcel() {
+  const hoy = new Date(), dias = n => { const d = new Date(); d.setDate(d.getDate() - n); return ymd(d); };
+  $('panel').innerHTML = `<div class="cab"><div><h2 id="pTit">${esc(t('bajarExcel'))}</h2></div><button id="pX">${esc(t('cerrar'))}</button></div>
+  <div class="cuerpo"><p style="color:var(--mut);margin:0">${esc(t('excelAyuda'))}</p>
+  <div class="chips" id="xRangos">${[['xHoy', 0, 0], ['xAyer', 1, 1], ['x7', 6, 0], ['x30', 29, 0]].map(([k, a, b]) => `<button type="button" data-a="${dias(a)}" data-b="${dias(b)}">${esc(t(k))}</button>`).join('')}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>${esc(t('desde'))}<input type="date" id="xDesde" value="${ymd(hoy)}"></label><label>${esc(t('hasta'))}<input type="date" id="xHasta" value="${ymd(hoy)}"></label></div>
+  <button class="pri" id="xBajar" style="width:100%">${esc(t('bajarExcel'))}</button><p id="xEstado" style="color:var(--mut)"></p></div>`;
+  $('velo').classList.remove('oculto');
+  $('pX').onclick = cerrar;
+  $('xRangos').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('xDesde').value = b.dataset.a; $('xHasta').value = b.dataset.b; $('xRangos').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  $('xBajar').onclick = bajarExcel;
+}
+$('bExcel').onclick = abrirExcel;
+async function bajarExcel() {
+  const desde = $('xDesde').value, hasta = $('xHasta').value;
+  $('xBajar').disabled = true; $('xEstado').textContent = t('excelGenerando');
+  try {
+    const [r] = await Promise.all([api.informe(desde, hasta), cargarXLSX()]);
+    if (!r.filas.length) { $('xEstado').textContent = t('excelVacio'); return; }
+    const f = iso => iso ? new Date(iso) : '';
+    const filas = r.filas.map(x => ({
+      [t('xcDia')]: x.conferidoEn ? new Date(x.conferidoEn).toLocaleDateString(loc()) : '',
+      [t('xcCliente')]: x.cliente, [t('xcContaML')]: x.contaML, [t('xcVenta')]: x.venta, [t('xcPack')]: x.pack,
+      [t('xcEcom')]: x.ordenEcom, [t('xcSku')]: x.sku, [t('xcProducto')]: x.producto, [t('xcVariacion')]: x.variacion, [t('xcCantidad')]: x.cantidad,
+      [t('xcEnvio')]: logTxt(x.logistica), [t('xcPreparo')]: x.armadoPor, [t('xcInicio')]: f(x.armadoEn), [t('xcConfirio')]: x.conferidoPor, [t('xcConferido')]: f(x.conferidoEn),
+      [t('xcLimite')]: f(x.limite), [t('xcEstado')]: estTxt(x.estado), [t('xcDespachado')]: f(x.despachadoEn)
+    }));
+    const porDia = {}, porPersona = {};
+    r.filas.forEach(x => {
+      const d = x.conferidoEn ? ymd(new Date(x.conferidoEn)) : '';
+      const a = porDia[d] || (porDia[d] = { p: new Set(), u: 0 }); a.p.add(x.paquete); a.u += x.cantidad;
+      const k = x.armadoPor || '—'; const b = porPersona[k] || (porPersona[k] = { p: new Set(), u: 0 }); b.p.add(x.paquete); b.u += x.cantidad;
+    });
+    const resumen = [[t('excelTitulo')], [t('desde'), desde, t('hasta'), hasta], [], [t('xcDia'), t('xcPedidos'), t('xcUnidades')]]
+      .concat(Object.keys(porDia).sort().map(d => [d, porDia[d].p.size, porDia[d].u]))
+      .concat([[], [t('xcPreparo'), t('xcPedidos'), t('xcUnidades')]])
+      .concat(Object.keys(porPersona).sort((a, b) => porPersona[b].p.size - porPersona[a].p.size).map(k => [k, porPersona[k].p.size, porPersona[k].u]));
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.json_to_sheet(filas, { cellDates: true, dateNF: 'dd/mm/yyyy hh:mm' });
+    ws['!cols'] = Object.keys(filas[0]).map(k => ({ wch: Math.min(48, Math.max(10, k.length + 2, ...filas.slice(0, 200).map(x => String(x[k] instanceof Date ? '00/00/0000 00:00' : x[k] ?? '').length + 1))) }));
+    ws['!autofilter'] = { ref: ws['!ref'] };
+    const wr = XLSX.utils.aoa_to_sheet(resumen); wr['!cols'] = [{ wch: 26 }, { wch: 12 }, { wch: 12 }, { wch: 12 }];
+    XLSX.utils.book_append_sheet(wb, wr, t('xhResumen').slice(0, 31));
+    XLSX.utils.book_append_sheet(wb, ws, t('xhPedidos').slice(0, 31));
+    XLSX.writeFile(wb, `mofie-pedidos-${desde}${hasta !== desde ? '_' + hasta : ''}.xlsx`, { cellDates: true });
+    $('xEstado').textContent = t('excelListo', { n: new Set(r.filas.map(x => x.paquete)).size });
+  } catch (e) { manejarError(e); $('xEstado').textContent = e.message === 'XLSX' ? t('excelSinLib') : msgError(e); }
+  finally { $('xBajar').disabled = false; }
 }
 
 // ---------- MOFIE LAB · soporte interno ----------
