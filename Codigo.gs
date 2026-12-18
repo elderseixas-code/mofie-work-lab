@@ -352,6 +352,7 @@ function sincronizarAuto() { try { sincronizar_(); } catch (e) { console.error(e
 
 function sincronizar_() {
   const d = leerDatos_();
+  try { ecomSync_(d); } catch (e) { d.ecom = Object.assign(d.ecom || { ordenes: [] }, { error: String(e.message || e).slice(0, 200) }); }
   try {
     if (!tokensML_()) throw new Error('SIN_CONEXION');
     if (!d.cuenta) { const me = mlGet_('/users/me'); if (me._error) throw new Error('ML ' + me._error); d.cuenta = { id: me.id, nickname: me.nickname, site: me.site_id }; }
@@ -455,6 +456,9 @@ function attrSku_(arr) { const a = (arr || []).find(x => x.id === 'SELLER_SKU');
 
 // Paquete = un envío. Las compras de carrito (pack_id) se agrupan.
 function armarPaquetes_(d) {
+  return unirEcom_(d, armarPaquetesML_(d));
+}
+function armarPaquetesML_(d) {
   const grupos = {};
   Object.values(d.ordenes).forEach(o => {
     if (!o.shipping || !o.shipping.id) return;
@@ -481,7 +485,7 @@ function armarPaquetes_(d) {
         barrio: s.dest.barrio || '', ciudad: s.dest.ciudad || '', uf: s.dest.uf || '', cep: s.dest.cep || ''
       },
       lineas, unidades: lineas.reduce((a, l) => a + l.cantidad, 0), total: ords.reduce((a, o) => a + (o.total_amount || 0), 0),
-      moneda: ords[0].currency_id || 'BRL', notas: ords.map(o => o.buyer_comment).filter(Boolean)
+      moneda: ords[0].currency_id || 'BRL', notas: ords.map(o => o.buyer_comment).filter(Boolean), origen: 'ml', ecom: null
     });
   });
   return out.sort((a, b) => String(a.envio.limiteDespacho || a.fecha).localeCompare(String(b.envio.limiteDespacho || b.fecha)));
@@ -518,6 +522,16 @@ function actualizarEstadosDesdeML_(d) {
     } else if (enviado && p.envio.despachadoML && e.despachadoPor === 'Mercado Livre' && e.despachadoEn !== p.envio.despachadoML) { e.despachadoEn = p.envio.despachadoML; cambio = true; }
     if (cambio && e._row) { e.actualizado = ahora; guardarFila_('Estados', COLS_E, e); }
   });
+  // Pedidos de Ecom que ya no están pendientes de envío en Ecom: despachados (o cancelados) allá
+  if (d.ecom && !d.ecom.error && d.ecom.t) {
+    const vivos = {}; paqs.forEach(p => vivos[p.id] = 1);
+    Object.values(est).forEach(e => {
+      if (String(e.id).charAt(0) !== 'E' || vivos[e.id] || e.estado === 'despachado' || !e._row) return;
+      e.estado = 'despachado'; e.despachadoPor = 'Ecom'; e.despachadoEn = ahora; e.actualizado = ahora;
+      e.historial = (e.historial || []).concat([{ estado: 'despachado', por: 'Ecom', en: ahora }]);
+      guardarFila_('Estados', COLS_E, e);
+    });
+  }
   if (nuevos.length) {
     nuevos.forEach(e => e.actualizado = ahora);
     agregarFilas_(hoja_('Estados', COLS_E), nuevos.map(e => filaDe_(e, COLS_E)));
@@ -532,7 +546,7 @@ function vacioEstado_(id) { return { id, estado: 'pendiente', checks: {}, asigna
 function api_estado(token) {
   const u = auth_(token);
   const d = leerDatos_();
-  return { usuario: u, conectado: !!tokensML_(), cuenta: d.cuenta, ultimaSync: d.ultimaSync, errorSync: d.errorSync, dias: DIAS_ATRAS, maxToma: maxToma_() };
+  return { usuario: u, conectado: !!tokensML_(), cuenta: d.cuenta, ultimaSync: d.ultimaSync, errorSync: d.errorSync, dias: DIAS_ATRAS, maxToma: maxToma_(), ecom: d.ecom ? { t: d.ecom.t || null, error: d.ecom.error || null, pedidos: (d.ecom.ordenes || []).length } : null };
 }
 
 function puedeVer_(u, p, e) {
@@ -550,7 +564,7 @@ function paquetesPara_(u) {
     const e = est[p.id] || vacioEstado_(p.id);
     p.deposito = { estado: e.estado || 'pendiente', checks: e.checks || {}, historial: e.historial || [], asignado: e.asignado || '', asignadoNombre: nombres[e.asignado] || '' };
     if (!ac.verValores) { p.total = null; p.lineas.forEach(l => l.precio = null); }
-    if (!ac.verComprador) { p.comprador = { nick: '', nombre: '' }; p.envio.telefono = ''; }
+    if (!ac.verComprador) { p.comprador = { nick: '', nombre: '' }; p.envio.telefono = ''; if (p.ecom) p.ecom.cliente = null; }
     return p;
   });
   return { paquetes: lista, d };
@@ -1130,8 +1144,8 @@ function api_mlChats(token) {
     const p = paqs[c.pack] || Object.values(paqs).find(x => x.ventas.indexOf(String(c.pack)) >= 0);
     return { pack: c.pack, pedido: p ? p.id : '', comprador: c.comprador || (p ? p.comprador.nick : ''), ultimo: c.ultimo || c.actualizado, ultimoTexto: c.ultimoTexto, noLeidos: Number(c.noLeidos) || 0 };
   }).sort((a, b) => String(b.ultimo).localeCompare(String(a.ultimo)));
-  const preguntas = (d.preguntas || []).map(x => Object.assign({}, x, { titulo: (d.items[x.item] || {}).title || x.item, foto: (d.items[x.item] || {}).thumb || '' }));
-  return { conectado: !!tokensML_(), chats, preguntas };
+  const preguntas = (d.preguntas || []).map(x => Object.assign({}, x, { titulo: x.titulo || (d.items[x.item] || {}).title || x.item, foto: x.foto || (d.items[x.item] || {}).thumb || '' }));
+  return { conectado: !!tokensML_() || !!(d.ecom && d.ecom.t), ecom: !tokensML_() && !!(d.ecom && d.ecom.t), chats, preguntas };
 }
 
 function api_mlMensajes(token, pack) {
@@ -1184,6 +1198,13 @@ function api_mlResponderPregunta(token, id, texto) {
   const u = auth_(token); puedeWA_(u, true);
   const txt = String(texto || '').trim();
   if (!txt || txt.length > 2000) throw new Error('ML_TEXTO');
+  if (/^EQ/.test(String(id))) { // pregunta que llegó por Ecom: se responde por Ecom
+    const r = ecomGQL_('mutation($id:ID,$a:String){ mlQuestions { answer(id:$id, answer:$a) } }', { id: String(id).slice(2), a: txt });
+    if (!r || !r.mlQuestions || r.mlQuestions.answer !== true) throw new Error('ECOM_ERROR respuesta');
+    conLock_(() => { const d = leerDatos_(); d.preguntas = (d.preguntas || []).filter(q => String(q.id) !== String(id)); guardarDatos_(d); });
+    registrar_(u, 'ml_pregunta', '', 'ecom ' + id);
+    return true;
+  }
   const tk = tokenVigente_();
   const r = UrlFetchApp.fetch(API_ML + '/answers', { method: 'post', muteHttpExceptions: true, contentType: 'application/json', headers: { Authorization: 'Bearer ' + tk }, payload: JSON.stringify({ question_id: Number(id), text: txt }) });
   if (r.getResponseCode() >= 300) { const j = JSON.parse(r.getContentText() || '{}'); throw new Error('ML_ERROR ' + (j.message || r.getResponseCode())); }
@@ -1331,14 +1352,14 @@ function api_guardarAjustes(token, a) {
 }
 
 // ---------- Registro permanente de lo preparado (para informes) ----------
-const COLS_P = ['clave', 'fecha', 'paquete', 'venta', 'pack', 'linea', 'cliente', 'contaML', 'ordenEcom', 'sku', 'producto', 'variacion', 'cantidad', 'logistica', 'limite', 'armadoPor', 'armadoEn', 'conferidoPor', 'conferidoEn'];
+const COLS_P = ['clave', 'fecha', 'paquete', 'venta', 'pack', 'linea', 'cliente', 'contaML', 'ordenEcom', 'sku', 'producto', 'variacion', 'cantidad', 'logistica', 'limite', 'armadoPor', 'armadoEn', 'conferidoPor', 'conferidoEn', 'origen'];
 function filasPreparado_(p, e, nombres) {
   return p.lineas.map(l => ({
     clave: p.id + '|' + l.id, fecha: p.fecha, paquete: p.id, venta: l.venta, pack: p.packId || '', linea: l.id,
     cliente: (p.comprador && p.comprador.nombre) || p.envio.destinatario || '', contaML: (p.comprador && p.comprador.nick) || '',
-    ordenEcom: '', sku: l.sku || '', producto: l.titulo || '', variacion: (l.variacion || []).map(a => a.n + ': ' + a.v).join(' · '),
+    ordenEcom: (p.ecom && p.ecom.orden) || '', sku: l.sku || '', producto: l.titulo || '', variacion: (l.variacion || []).map(a => a.n + ': ' + a.v).join(' · '),
     cantidad: l.cantidad, logistica: p.envio.logistica || '', limite: p.envio.limiteDespacho || '',
-    armadoPor: nombres[e.armadoPor] || e.armadoPor || '', armadoEn: e.armadoEn || '', conferidoPor: nombres[e.conferidoPor] || e.conferidoPor || '', conferidoEn: e.conferidoEn || ''
+    armadoPor: nombres[e.armadoPor] || e.armadoPor || '', armadoEn: e.armadoEn || '', conferidoPor: nombres[e.conferidoPor] || e.conferidoPor || '', conferidoEn: e.conferidoEn || '', origen: p.origen || 'ml'
   }));
 }
 function registrarPreparado_(d, p, e) {
@@ -1382,4 +1403,192 @@ function api_informe(token, desde, hasta) {
   }).sort((a, b) => String(a.conferidoEn).localeCompare(String(b.conferidoEn)));
   registrar_(u, 'informe', '', desde + ' → ' + hasta + ' (' + salida.length + ')');
   return { desde, hasta, filas: salida, cuenta: (d.cuenta && d.cuenta.nickname) || '' };
+}
+
+// ---------- Ecom (EcomExperts): credenciales, solo admin ----------
+// La clave nunca vuelve al navegador: solo se informa si está guardada.
+function api_ecomConfig(token) {
+  auth_(token, true);
+  const p = props();
+  return { tieneKey: !!p.getProperty('ECOM_API_KEY'), usuario: p.getProperty('ECOM_USUARIO') || '', guardada: p.getProperty('ECOM_GUARDADA') || '' };
+}
+function api_ecomGuardar(token, datos) {
+  const adm = auth_(token, true);
+  const p = props();
+  const key = String((datos && datos.key) || '').trim();
+  const usuario = String((datos && datos.usuario) || '').trim().slice(0, 120);
+  if (key && (key.length < 4 || key.length > 4000 || /[\r\n]/.test(key))) throw new Error('ECOM_KEY');
+  if (key) { p.setProperty('ECOM_API_KEY', key); p.setProperty('ECOM_GUARDADA', new Date().toISOString()); }
+  if (datos && 'usuario' in datos) p.setProperty('ECOM_USUARIO', usuario);
+  p.deleteProperty('ECOM_COOKIE');
+  registrar_(adm, 'ecom_config', '', key ? 'clave actualizada' : 'datos');
+  return api_ecomConfig(token);
+}
+function api_ecomBorrar(token) {
+  const adm = auth_(token, true);
+  ['ECOM_API_KEY', 'ECOM_GUARDADA'].forEach(k => props().deleteProperty(k));
+  registrar_(adm, 'ecom_config', '', 'clave borrada');
+  return api_ecomConfig(token);
+}
+
+// ---------- Ecom (EcomExperts) · conexión ----------
+// Login con el usuario operador (email + contraseña) → cookie CAKEPHP (vence todos los días 00:06 UTC).
+const ECOM_API = 'https://api.ecomexperts.com';
+function ecomCookie_(forzar) {
+  const p = props();
+  const guardada = p.getProperty('ECOM_COOKIE'), vence = Number(p.getProperty('ECOM_COOKIE_VENCE') || 0);
+  if (!forzar && guardada && Date.now() < vence) return guardada;
+  const email = p.getProperty('ECOM_USUARIO'), clave = p.getProperty('ECOM_API_KEY');
+  if (!email || !clave) throw new Error('ECOM_SIN_CONFIG');
+  const r = UrlFetchApp.fetch(ECOM_API + '/users/users/doLogin.json', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, followRedirects: false,
+    payload: JSON.stringify({ User: { email_address: email, password: clave } })
+  });
+  const h = r.getAllHeaders();
+  let sc = h['Set-Cookie'] || h['set-cookie'] || [];
+  if (!Array.isArray(sc)) sc = [sc];
+  const cakes = sc.map(c => /CAKEPHP=([^;]+)/.exec(String(c))).filter(Boolean).map(m => m[1]).filter(v => v && v !== 'deleted');
+  if (!cakes.length) throw new Error('ECOM_LOGIN ' + r.getResponseCode());
+  const cookie = cakes[cakes.length - 1];
+  // vence a las 00:06 UTC del día siguiente; renovamos un poco antes
+  const v = new Date(); v.setUTCHours(24, 0, 0, 0);
+  p.setProperty('ECOM_COOKIE', cookie); p.setProperty('ECOM_COOKIE_VENCE', String(v.getTime()));
+  return cookie;
+}
+function ecomGQL_(query, variables) {
+  for (let intento = 0; intento < 2; intento++) {
+    const r = UrlFetchApp.fetch(ECOM_API + '/graphql', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { Cookie: 'CAKEPHP=' + ecomCookie_(intento > 0) },
+      payload: JSON.stringify({ query, variables: variables || {} })
+    });
+    const code = r.getResponseCode();
+    let j = {}; try { j = JSON.parse(r.getContentText() || '{}'); } catch (e) {}
+    const noAuth = code === 401 || code === 403 || (j.errors && /auth|login|sesi|permis/i.test(JSON.stringify(j.errors)));
+    if (noAuth && intento === 0) continue;
+    if (code >= 300) throw new Error('ECOM_ERROR ' + code);
+    if (j.errors && !j.data) throw new Error('ECOM_ERROR ' + String((j.errors[0] && j.errors[0].message) || '').slice(0, 160));
+    return j.data;
+  }
+  throw new Error('ECOM_LOGIN');
+}
+// Botón "Probar conexión" (admin): login + cuántas órdenes pagadas hay. No devuelve datos de clientes.
+function api_ecomProbar(token) {
+  const adm = auth_(token, true);
+  props().deleteProperty('ECOM_COOKIE');
+  try {
+    const me = ecomGQL_('query Me { mtClients { me { id } } }');
+    const ord = ecomGQL_('query { orders { find(filters: [{ filter: "payment", values: ["paid"] }]) { data { id } } } }');
+    registrar_(adm, 'ecom_prueba', '', 'ok');
+    return { ok: true, cliente: me && me.mtClients && me.mtClients.me && me.mtClients.me.id, pagadas: ((ord.orders.find.data || []).length) };
+  } catch (e) {
+    registrar_(adm, 'ecom_prueba', '', 'error');
+    return { ok: false, error: String(e.message).slice(0, 200) };
+  }
+}
+// Diagnóstico para el desarrollador (se corre desde el editor): solo nombres de campos y filtros, sin datos de clientes.
+function ecomDiagnostico() {
+  const campos = n => { try { const d = ecomGQL_('query($n:String!){ __type(name:$n){ fields { name type { name kind ofType { name kind } } } } }', { n }); return (d.__type && d.__type.fields || []).map(f => f.name + ':' + (f.type.name || (f.type.ofType && f.type.ofType.name) || f.type.kind)); } catch (e) { return 'error ' + e.message; } };
+  const raiz = ecomGQL_('{ __schema { queryType { name fields { name type { name } } } } }');
+  Logger.log('RAIZ ' + JSON.stringify(raiz.__schema.queryType.fields.map(f => f.name + ':' + f.type.name)));
+  const tOrders = (raiz.__schema.queryType.fields.find(f => f.name === 'orders') || {}).type || {};
+  Logger.log('ORDERS ' + JSON.stringify(campos(tOrders.name)));
+  const fs = ecomGQL_('query { orders { findSettings { filters { id name multi options { id name } } } } }');
+  Logger.log('FILTROS ' + JSON.stringify(fs.orders.findSettings.filters.map(f => ({ id: f.id, name: f.name, op: (f.options || []).slice(0, 12).map(o => o.id + '=' + o.name) }))));
+  ['Order', 'MtOrder', 'OrderList', 'Contact', 'PageInfo', 'Account'].forEach(n => Logger.log(n + ' ' + JSON.stringify(campos(n))));
+}
+
+
+
+// ---------- Ecom (EcomExperts) · pedidos y preguntas ----------
+const ECOM_CAMPOS = 'id created owner ownerId customOrderId status paymentStatus shippingStatus account { id userName channel } productWarehouse { title typeFull } ' +
+  'contact { firstName lastName email phone docNumber addressCity addressState zipCode adress } ' +
+  'shipping { mode status subStatus shippingTag receiverName receiverPhone trackingNumber contactAddress { streetName streetNumber addressLine neighborhood city state zipCode comment } } ' +
+  'orderLists { id quantity title unitPrice variant { sku variantAttributes { name options } } product { sku title thumbnail } }';
+const ECOM_CAMPOS_MIN = 'id created owner ownerId customOrderId status paymentStatus shippingStatus account { id userName channel } productWarehouse { title typeFull } orderLists { id quantity title unitPrice product { sku title } }';
+function ecomConfigurado_() { const p = props(); return !!(p.getProperty('ECOM_USUARIO') && p.getProperty('ECOM_API_KEY')); }
+function ecomSync_(d) {
+  if (!ecomConfigurado_()) { d.ecom = null; return; }
+  const filtros = '[{ filter: "payment", values: ["paid"] }, { filter: "shipping", values: ["not_shipped","pending","handling","ready_to_ship"] }]';
+  const traer = campos => {
+    const lista = [];
+    for (let page = 1; page <= 20; page++) {
+      const r = ecomGQL_('query($p:Int){ orders { find(page: $p, filters: ' + filtros + ') { data { ' + campos + ' } pageInfo { nextPage } } } }', { p: page });
+      const f = r.orders.find;
+      (f.data || []).forEach(o => lista.push(o));
+      if (!f.pageInfo || !f.pageInfo.nextPage) break;
+    }
+    return lista;
+  };
+  let lista = traer(ECOM_CAMPOS);
+  if (lista.some(o => !o)) lista = traer(ECOM_CAMPOS_MIN); // algún campo falló: versión mínima
+  d.ecom = { ordenes: lista.filter(Boolean).map(ecomRecortar_), t: new Date().toISOString(), error: null };
+  // Preguntas de Mercado Livre sin responder (vía Ecom) mientras no haya API directa de ML
+  if (!tokensML_()) {
+    try {
+      const q = ecomGQL_('query { mlQuestions { find(filters: [{ filter: "status", values: ["unanswered"] }]) { data { id text mlCreated chAccount { username } mlItem { title thumbnail permalink } mlUser { nickname } } } } }');
+      d.preguntas = (q.mlQuestions.find.data || []).filter(Boolean).map(x => ({
+        id: 'EQ' + x.id, texto: x.text || '', item: '', fecha: ecomFecha_(x.mlCreated), de: (x.mlUser && x.mlUser.nickname) || '',
+        titulo: (x.mlItem && x.mlItem.title) || '', foto: (x.mlItem && x.mlItem.thumbnail) || '', link: (x.mlItem && x.mlItem.permalink) || '', cuenta: (x.chAccount && x.chAccount.username) || ''
+      }));
+    } catch (e) { console.error('preguntas ecom', e); }
+  }
+}
+// Ecom devuelve "2026-12-18 09:58:41" en hora UTC-3
+function ecomFecha_(t) { if (!t) return null; const s = String(t); return /T/.test(s) ? s : s.replace(' ', 'T') + '-03:00'; }
+function ecomRecortar_(o) {
+  const ac = o.account || {}, c = o.contact || {}, sh = o.shipping || {}, ad = sh.contactAddress || {};
+  const canal = String(ac.channel || '').toLowerCase();
+  const origen = canal === 'mercadolibre' || /^Ml/.test(o.owner || '') ? 'ml' : (o.owner === 'ChChannelOrder' || /woo|nube|shop|web/.test(canal) ? 'web' : 'otro');
+  return {
+    id: String(o.id), orden: String(o.customOrderId || o.id), origen, owner: o.owner || '', ownerId: o.ownerId ? String(o.ownerId) : '', fecha: ecomFecha_(o.created),
+    pago: o.paymentStatus || '', estadoEnvio: (sh.status || o.shippingStatus || ''), subestado: sh.subStatus || '', modo: sh.mode || '', seguimiento: sh.trackingNumber || '',
+    cuenta: ac.userName || '', full: !!(o.productWarehouse && o.productWarehouse.typeFull), deposito: (o.productWarehouse && o.productWarehouse.title) || '',
+    cliente: { nombre: [c.firstName, c.lastName].filter(Boolean).join(' '), doc: c.docNumber || '', email: c.email || '', tel: c.phone || '', ciudad: c.addressCity || '', uf: c.addressState || '', cep: c.zipCode || '', direccion: c.adress || '' },
+    envio: { nombre: sh.receiverName || '', tel: sh.receiverPhone || '', calle: ad.streetName || ad.addressLine || '', numero: ad.streetNumber || '', comp: ad.comment || '', barrio: ad.neighborhood || '', ciudad: ad.city || '', uf: ad.state || '', cep: ad.zipCode || '' },
+    lineas: (o.orderLists || []).filter(l => l && Number(l.quantity) > 0 && Number(l.unitPrice) >= 0).map((l, i) => {
+      const v = l.variant || {}, pr = l.product || {};
+      return { id: String(l.id || i), titulo: l.title || pr.title || '', sku: v.sku || pr.sku || '', cantidad: Number(l.quantity) || 0, precio: Number(l.unitPrice) || 0, foto: pr.thumbnail || '', variacion: (v.variantAttributes || []).filter(a => a && a.name).map(a => ({ n: a.name, v: a.options })) };
+    })
+  };
+}
+function datosEcom_(e) { return { id: e.id, orden: e.orden, origen: e.origen, pago: e.pago, estadoEnvio: e.estadoEnvio, cuenta: e.cuenta, deposito: e.deposito, cliente: e.cliente, fecha: e.fecha }; }
+// Suma los pedidos de Ecom a la lista y cruza los de ML (API directa) con su orden de Ecom.
+function unirEcom_(d, paqsML) {
+  const ec = (d.ecom && d.ecom.ordenes) || [];
+  if (!ec.length) return paqsML;
+  const porML = {};
+  ec.forEach(e => { if (e.origen === 'ml' && e.ownerId) porML[e.ownerId] = e; });
+  const usados = {};
+  paqsML.forEach(p => {
+    const e = porML[p.id] || p.ventas.map(v => porML[v]).find(Boolean) || porML[String(p.envio.id)];
+    if (e) { p.ecom = datosEcom_(e); usados[e.id] = 1; }
+  });
+  const conML = !!tokensML_();
+  const extra = ec.filter(e => !usados[e.id] && !e.full && !(conML && e.origen === 'ml') && e.lineas.length).map(e => {
+    const n = e.cliente.nombre || e.envio.nombre;
+    const lineas = e.lineas.map((l, i) => ({ id: 'E' + e.id + '-' + i, venta: e.orden, itemId: '', titulo: l.titulo, sku: l.sku, variacion: l.variacion, atributos: [], cantidad: l.cantidad, precio: l.precio, foto: l.foto }));
+    return {
+      id: 'E' + e.id, packId: null, ventas: [e.origen === 'ml' && e.ownerId ? e.ownerId : e.orden], fecha: e.fecha, origen: e.origen, ecom: datosEcom_(e),
+      comprador: { nick: e.origen === 'ml' ? e.cuenta : '', nombre: n },
+      envio: {
+        id: '', estado: e.estadoEnvio, subestado: e.subestado, logistica: e.origen === 'ml' ? 'ecom_ml' : 'web', metodo: e.modo === 'me2' ? 'Mercado Envios' : (e.modo || ''), seguimiento: e.seguimiento,
+        limiteDespacho: null, entregaEstimada: null, despachadoML: null,
+        destinatario: e.envio.nombre || n, telefono: e.envio.tel || e.cliente.tel, direccion: e.envio.calle || e.cliente.direccion, numero: e.envio.numero, complemento: e.envio.comp,
+        barrio: e.envio.barrio, ciudad: e.envio.ciudad || e.cliente.ciudad, uf: e.envio.uf || e.cliente.uf, cep: e.envio.cep || e.cliente.cep
+      },
+      lineas, unidades: lineas.reduce((a, l) => a + l.cantidad, 0), total: lineas.reduce((a, l) => a + l.cantidad * l.precio, 0), moneda: 'BRL', notas: []
+    };
+  });
+  return paqsML.concat(extra).sort((a, b) => String(a.envio.limiteDespacho || a.fecha).localeCompare(String(b.envio.limiteDespacho || b.fecha)));
+}
+
+// Revisión rápida (se corre desde el editor): sincroniza y cuenta pedidos por origen. Sin datos personales.
+function revisarEcom() {
+  const r = sincronizar_();
+  const d = leerDatos_(), ps = armarPaquetes_(d), cuenta = {};
+  ps.forEach(p => { cuenta[p.origen] = (cuenta[p.origen] || 0) + 1; });
+  Logger.log('sync=' + JSON.stringify(r) + ' ecom=' + JSON.stringify(d.ecom ? { t: d.ecom.t, error: d.ecom.error, ordenes: d.ecom.ordenes.length } : null));
+  Logger.log('pedidos en Mofie por origen: ' + JSON.stringify(cuenta) + ' · preguntas: ' + (d.preguntas || []).length);
+  Logger.log('ejemplo: ' + JSON.stringify(ps.slice(0, 2).map(p => ({ id: p.id, origen: p.origen, ordenEcom: p.ecom && p.ecom.orden, lineas: p.lineas.length, sku: p.lineas[0] && p.lineas[0].sku, conCliente: !!(p.ecom && p.ecom.cliente && p.ecom.cliente.nombre) }))));
 }

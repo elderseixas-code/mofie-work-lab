@@ -11,6 +11,7 @@ Corre gratis sobre **Google Apps Script** (servidor + página web) y guarda sus 
 - **Hoja de pedido imprimible**, etiqueta de envío, checklist de armado y estados: pendiente → en armado → conferido → despachado.
 - **Tomar pedidos desde el celular**: cada colaborador toma sus pedidos (por defecto hasta 20), quedan a su nombre para todos y se imprimen en orden de urgencia.
 - **Excel de informes**: pedidos conferidos por fecha, con cliente, cuenta de ML, venta, orden Ecom, producto, quién lo armó y a qué hora.
+- **Ecom (EcomExperts)**: trae los pedidos pagados pendientes de envío, separados por origen (Mercado Livre / Página web), con los datos del cliente para corroborar, y deja responder las preguntas de Mercado Livre.
 - **Usuarios y permisos**: el admin crea a cada colaborador y elige qué pestañas, tipos de envío y acciones ve.
 - **Control del admin**: resumen del día, rendimiento por persona, alertas de atraso y registro de actividad.
 - **Pós-venda**: mensajes, preguntas y reclamos de Mercado Livre en un solo lugar.

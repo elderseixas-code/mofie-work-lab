@@ -307,6 +307,10 @@ main{max-width:1240px;margin:auto;padding:20px 16px 120px}
 .asig{display:inline-flex;align-self:flex-start;font-size:13px;font-weight:700;color:var(--ink);background:var(--card2);border:1px solid var(--line2);border-radius:999px;padding:3px 10px}
 #bTomarProx{white-space:nowrap}
 @media(max-width:700px){#bTomarProx,#bExcel{flex:1 1 100%;min-height:50px;font-size:16px}}
+.orig{display:inline-block;font:800 10.5px/1 var(--fT);letter-spacing:.06em;padding:4px 7px;border-radius:6px;vertical-align:1px;margin-right:4px}
+.o-ml{background:#FFF0A6;color:#4A3B00}
+.o-web{background:#E4EEFF;color:#1747A6}
+.ecomB{border-left:3px solid #1747A6}
 .asig.mio{background:var(--priS);border-color:var(--pri);color:var(--pri2)}
 .asig.otro{background:#F2F3F7;color:var(--mut)}
 .card:has(.asig.otro){opacity:.78}
@@ -392,6 +396,11 @@ h3.sec .tc.alerta{background:var(--rojo);color:#fff;border-color:var(--rojo)}
     <p class="fuente oculto" id="agFuente"></p>
     <div class="barra">
       <input type="search" id="q" data-tp="buscar" aria-label="Buscar">
+      <select id="fOrig" aria-label="Origem">
+        <option value="" data-t="todasOrigenes"></option>
+        <option value="ml" data-t="o_ml"></option>
+        <option value="web" data-t="o_web"></option>
+      </select>
       <select id="fLog" aria-label="Envio">
         <option value="" data-t="todosEnvios"></option>
         <option value="cross_docking" data-t="log_cross_docking"></option>
@@ -669,6 +678,26 @@ const TX = {
   copiado: ['Separação copiada. Cole no Excel ou no Google Planilhas.', 'Picking copiado. Pegalo en Excel o Google Sheets.', 'Picking list copied. Paste it into Excel or Google Sheets.'],
   noCopiado: ['Não foi possível copiar automaticamente.', 'No se pudo copiar automáticamente.', 'Could not copy automatically.'],
   cerrar: ['Fechar', 'Cerrar', 'Close'],
+  todasOrigenes: ['Todas as origens', 'Todos los orígenes', 'All sources'],
+  o_ml: ['Mercado Livre', 'Mercado Livre', 'Mercado Livre'], o_web: ['Página web', 'Página web', 'Website'],
+  log_ecom_ml: ['Mercado Envios (Ecom)', 'Mercado Envios (Ecom)', 'Mercado Envios (Ecom)'], log_web: ['Envio da página web', 'Envío de la página web', 'Website shipping'],
+  ecomTit: ['Dados do Ecom', 'Datos de Ecom', 'Ecom data'], ecOrden: ['Ordem Ecom', 'Orden Ecom', 'Ecom order'], ecPago: ['Pagamento', 'Pago', 'Payment'], ecCuenta: ['Conta', 'Cuenta', 'Account'], ecDeposito: ['Depósito', 'Depósito', 'Warehouse'],
+  ecCliente: ['Cliente', 'Cliente', 'Customer'], ecDoc: ['CPF / CNPJ', 'CPF / CNPJ', 'Tax ID'], ecTel: ['Telefone', 'Teléfono', 'Phone'], ecEmail: ['E-mail', 'Email', 'Email'], ecCiudad: ['Cidade / UF', 'Ciudad / UF', 'City / State'], ecCep: ['CEP', 'CEP', 'Postcode'],
+  pago_paid: ['Pago', 'Cobrado', 'Paid'], pago_partially_paid: ['Pago parcial', 'Cobro parcial', 'Partially paid'], pago_not_paid: ['Sem pagamento', 'Sin cobro', 'Not paid'], pago_in_mediation: ['Em mediação', 'En mediación', 'In mediation'],
+  xcOrigen: ['Origem', 'Origen', 'Source'],
+  ecomEstado: ['Ecom: {n} pedidos pendentes de envio · atualizado {f}', 'Ecom: {n} pedidos pendientes de envío · actualizado {f}', 'Ecom: {n} orders to ship · updated {f}'],
+  ecomErrorEstado: ['Ecom com problema: {e}', 'Ecom con problema: {e}', 'Ecom problem: {e}'],
+  ecomAyuda: ['O EcomExperts entra com um usuário operador (e-mail e senha). A senha fica guardada só no servidor do Google e ninguém consegue vê-la depois, nem você.', 'EcomExperts entra con un usuario operador (email y contraseña). La contraseña queda guardada solo en el servidor de Google y nadie la puede ver después, ni vos.', 'EcomExperts signs in with an operator user (email and password). The password is stored only on the Google server and nobody can see it afterwards, not even you.'],
+  ecomUsuario: ['E-mail do usuário operador', 'Email del usuario operador', 'Operator user email'],
+  ecomKey: ['Senha do usuário operador', 'Contraseña del usuario operador', 'Operator user password'],
+  ecomGuardada: ['Senha salva', 'Contraseña guardada', 'Password saved'],
+  ecomSinClave: ['Sem senha', 'Sin contraseña', 'No password yet'],
+  ecomBorrar: ['Apagar senha', 'Borrar contraseña', 'Delete password'],
+  ecomProbar: ['Testar conexão', 'Probar conexión', 'Test connection'],
+  ecomProbando: ['Testando…', 'Probando…', 'Testing…'],
+  ecomOk: ['Conectado ao EcomExperts. Pedidos pagos encontrados: {n}.', 'Conectado a EcomExperts. Pedidos pagados encontrados: {n}.', 'Connected to EcomExperts. Paid orders found: {n}.'],
+  ecomFallo: ['Não conectou: {e}. Confira o e-mail e a senha do usuário operador.', 'No conectó: {e}. Revisá el email y la contraseña del usuario operador.', 'Could not connect: {e}. Check the operator user email and password.'],
+  err_ECOM_KEY: ['Essa senha não parece válida. Copie de novo.', 'Esa contraseña no parece válida. Copiala de nuevo.', 'That password does not look valid. Copy it again.'],
   a_tomar: ['Pegar pedidos para montar', 'Tomar pedidos para armar', 'Take orders to pack'],
   a_exportar: ['Baixar Excel de relatórios', 'Bajar Excel de informes', 'Download Excel reports'],
   f_mios: ['Meus', 'Míos', 'Mine'],
@@ -1083,6 +1112,10 @@ const servidor = {
   waVincular: (c, p, a) => gasCall('api_waVincular', token, c, p, a === undefined ? null : a),
   waConfig: () => gasCall('api_waConfig', token),
   waGuardarConfig: d => gasCall('api_waGuardarConfig', token, d),
+  ecomConfig: () => gasCall('api_ecomConfig', token),
+  ecomGuardar: d => gasCall('api_ecomGuardar', token, d),
+  ecomBorrar: () => gasCall('api_ecomBorrar', token),
+  ecomProbar: () => gasCall('api_ecomProbar', token),
   mlChats: () => gasCall('api_mlChats', token),
   mlMensajes: p => gasCall('api_mlMensajes', token, p),
   mlEnviar: (p, x) => gasCall('api_mlEnviar', token, p, x),
@@ -1163,6 +1196,12 @@ const demo = {
   init() {
     if (this.datos) return;
     this.datos = datosDemo();
+    // Ejemplo: algunos pedidos llegan por Ecom (página web) y los de ML traen su orden de Ecom
+    this.datos.forEach((p, i) => {
+      const c = { nombre: p.comprador.nombre || p.envio.destinatario, doc: '123.456.789-0' + (i % 10), tel: '(11) 9' + (8000 + i) + '-12' + (10 + i), email: 'cliente' + (i + 1) + '@exemplo.com', ciudad: p.envio.ciudad, uf: p.envio.uf, cep: p.envio.cep };
+      if (i % 4 === 2) { p.origen = 'web'; p.envio.logistica = 'web'; p.envio.metodo = 'Correios'; p.comprador.nick = ''; p.ecom = { orden: String(21600 + i), origen: 'web', pago: 'paid', cuenta: 'Proyectocolor.com.br', deposito: 'Good Storage Jaguaré', cliente: c }; }
+      else { p.origen = 'ml'; p.ecom = { orden: String(21500 + i), origen: 'ml', pago: 'paid', cuenta: 'PROYECTOCOLOR.BR', deposito: 'Good Storage Jaguaré', cliente: c }; }
+    });
     const h = 3600e3, now = Date.now();
     this.datos.forEach((p, i) => {
       const m = this.meta[p.id] = { asignado: i % 4 === 1 ? 'u3' : '', armadoPor: '', armadoEn: '', conferidoPor: '', conferidoEn: '', despachadoPor: '', despachadoEn: '' };
@@ -1338,7 +1377,11 @@ const demo = {
   async rcMensajes(id) { this.verMsj(); return this.ml.reclamos.find(x => x.id === id).msgs.map(m => Object.assign({}, m, { foto: m.dir === 'out' ? this.fotoDe(m.por) : '' })); },
   async rcEnviar(id, texto) { this.verMsj(true); const c = this.ml.reclamos.find(x => x.id === id); const m = { id: 'o' + Date.now(), dir: 'out', texto, fecha: new Date().toISOString(), estado: 'delivered', por: this.yo.id, porNombre: this.yo.nombre }; c.msgs.push(m); this.reg('ml_reclamo', id, texto.slice(0, 60)); return m; },
   async resumenMsj() { const tb = this.yo.permisos.tabs; if (!tb.mensajes && !tb.whatsapp) return { wa: 0, ml: 0, preguntas: 0, reclamos: 0 }; this.initMsj(); if (!tb.mensajes) return { wa: this.wa.chats.reduce((a, c) => a + c.noLeidos, 0), ml: 0, preguntas: 0, reclamos: 0 }; return { reclamos: this.ml.reclamos.length, wa: tb.whatsapp ? this.wa.chats.reduce((a, c) => a + c.noLeidos, 0) : 0, ml: this.ml.chats.reduce((a, c) => a + c.noLeidos, 0), preguntas: this.ml.preguntas.length }; },
-  maxToma: 20,
+  maxToma: 20, ecom: { tieneKey: false, usuario: '', guardada: '' },
+  async ecomConfig() { this.admin(); return copia(this.ecom); },
+  async ecomGuardar(d) { this.admin(); if (d.key && d.key.length < 4) throw this.error('ECOM_KEY'); if (d.key) { this.ecom.tieneKey = true; this.ecom.guardada = new Date().toISOString(); } this.ecom.usuario = d.usuario || ''; return copia(this.ecom); },
+  async ecomProbar() { this.admin(); return { ok: true, pagadas: 12 }; },
+  async ecomBorrar() { this.admin(); this.ecom.tieneKey = false; this.ecom.guardada = ''; return copia(this.ecom); },
   async tomar(ids) {
     this.puede('tomar'); const vis = this.visibles(), tomados = [], ocupados = [], sinCupo = [];
     let cupo = this.yo.rol === 'admin' ? 1e9 : this.maxToma - vis.filter(p => this.meta[p.id].asignado === this.yo.id && ['pendiente', 'armando'].includes(p.deposito.estado)).length;
@@ -1389,8 +1432,10 @@ const FILTROS = [
   ['todos', () => true]
 ];
 const filtroFn = k => FILTROS.find(x => x[0] === k)[1];
+const origenDe = p => p.origen === 'web' || p.origen === 'otro' ? 'web' : 'ml';
+const origenTag = p => `<span class="orig o-${origenDe(p)}">${esc(t('o_' + origenDe(p)).toUpperCase())}</span>`;
 function texto(p) {
-  return [p.id, ...p.ventas, p.comprador.nick, p.comprador.nombre, p.envio.destinatario, p.envio.ciudad, p.envio.uf, p.envio.seguimiento,
+  return [p.id, ...p.ventas, p.ecom ? p.ecom.orden : '', p.ecom && p.ecom.cliente ? p.ecom.cliente.nombre + ' ' + p.ecom.cliente.doc : '', p.comprador.nick, p.comprador.nombre, p.envio.destinatario, p.envio.ciudad, p.envio.uf, p.envio.seguimiento,
     ...p.lineas.flatMap(l => [l.sku, l.titulo, ...l.variacion.map(a => a.v), ...l.atributos.map(a => a.v)])].join(' ').toLowerCase();
 }
 // Abas por data de despacho: "hoje" inclui os atrasados ainda não despachados, para nada ficar para trás.
@@ -1402,8 +1447,8 @@ function enVista(p, v = vista) {
   return diaLocal(d) === diaLocal(hoy) || (d < hoy && p.deposito.estado !== 'despachado');
 }
 function visibles() {
-  const q = $('q').value.trim().toLowerCase(), lg = $('fLog').value, f = filtroFn(filtro);
-  return paquetes.filter(p => enVista(p) && f(p) && (!lg || p.envio.logistica === lg) && (!q || q.split(/\s+/).every(w => texto(p).includes(w))));
+  const q = $('q').value.trim().toLowerCase(), lg = $('fLog').value, og = $('fOrig').value, f = filtroFn(filtro);
+  return paquetes.filter(p => enVista(p) && f(p) && (!lg || p.envio.logistica === lg) && (!og || origenDe(p) === og) && (!q || q.split(/\s+/).every(w => texto(p).includes(w))));
 }
 const ICO_CAMION = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>';
 function renderAgenda() {
@@ -1425,7 +1470,8 @@ function renderAgenda() {
 }
 function pintarChips(cont, actual, onSel) {
   const lg = $('fLog').value, conVista = cont === 'chips';
-  const base = paquetes.filter(p => (!lg || p.envio.logistica === lg) && (!conVista || enVista(p)));
+  const og = $('fOrig').value;
+  const base = paquetes.filter(p => (!lg || p.envio.logistica === lg) && (!og || origenDe(p) === og) && (!conVista || enVista(p)));
   $(cont).innerHTML = FILTROS.map(([k, f]) => `<button aria-pressed="${k === actual}" data-f="${k}">${t('f_' + k)}<b>${base.filter(f).length}</b></button>`).join('');
   $(cont).onclick = e => { const b = e.target.closest('button'); if (b) onSel(b.dataset.f); };
 }
@@ -1439,7 +1485,7 @@ function cardHTML(p) {
   const items = p.lineas.map(l => `<div class="it"><span class="qty${l.cantidad > 1 ? ' multi' : ''}">×${l.cantidad}</span>${fotoLinea(l, 44)}<div><div class="sku">${esc(sku(l))}</div><div class="t">${esc(l.titulo)}</div><div class="tags">${tagsLinea(l)}</div></div></div>`).join('');
   return `<article class="card e-${p.deposito.estado}${seleccion.has(p.id) ? ' sel' : ''}" data-id="${esc(p.id)}">
     <div class="top"><input type="checkbox" aria-label="${t('seleccionar')}" ${seleccion.has(p.id) ? 'checked' : ''}>
-      <div style="flex:1"><div class="tipo">${p.packId ? t('pack') : t('venta')}</div><div class="num">${esc(p.packId || p.ventas[0])}</div><div class="sub">${esc(p.envio.destinatario || p.comprador.nombre || p.comprador.nick)} · ${esc(p.envio.ciudad)}${p.envio.uf ? ' / ' + esc(p.envio.uf) : ''}</div></div>
+      <div style="flex:1"><div class="tipo">${origenTag(p)} ${p.packId ? t('pack') : t('venta')}${p.ecom ? ` · Ecom #${esc(p.ecom.orden)}` : ''}</div><div class="num">${esc(p.packId || p.ventas[0])}</div><div class="sub">${esc(p.envio.destinatario || p.comprador.nombre || p.comprador.nick)} · ${esc(p.envio.ciudad)}${p.envio.uf ? ' / ' + esc(p.envio.uf) : ''}</div></div>
       <span class="badge e-${p.deposito.estado}">${estTxt(p.deposito.estado)}</span></div>
     <div class="limite${lim.tarde ? ' tarde' : ''}">${ICO_RELOJ}<span>${esc(lim.txt)}</span><span class="log">${esc(logTxt(p.envio.logistica))}</span></div>
     <div class="items">${items}</div>
@@ -1478,6 +1524,7 @@ $('lista').onclick = e => {
 };
 $('q').oninput = render;
 $('fLog').onchange = render;
+$('fOrig').onchange = render;
 $('bSelTodos').onclick = () => { visibles().forEach(p => seleccion.add(p.id)); render(); };
 $('bSelNada').onclick = () => { seleccion.clear(); render(); };
 $('bSelImp').onclick = () => imprimirHojas(paquetes.filter(p => seleccion.has(p.id)));
@@ -1574,6 +1621,7 @@ function renderPanel(error = '') {
       <div><span>${t('ventas')}</span><b>${p.ventas.map(esc).join(', ')}</b></div>
       ${p.total != null ? `<div><span>${t('total')}</span><b>${p.total.toLocaleString(loc(), { style: 'currency', currency: p.moneda || 'BRL' })}</b></div>` : ''}
     </div></div>
+    ${p.ecom ? ecomBloque(p.ecom) : ''}
     ${d.historial?.length ? `<div class="bloque"><h3>${t('historial')}</h3><ul class="hist">${d.historial.slice().reverse().map(h => `<li>${esc(estTxt(h.estado))} · ${esc(h.por)} · ${fmtFecha(h.en)}</li>`).join('')}</ul></div>` : ''}
   </div>`;
   $('pCerrar').onclick = cerrar;
@@ -1596,10 +1644,19 @@ async function cambiarEstado(p, estado) {
 }
 
 // ---------- Ordem de separação imprimível ----------
+function ecomBloque(x) {
+  const c = x.cliente;
+  const fila = (k, v) => v ? `<div><span>${t(k)}</span><b>${esc(v)}</b></div>` : '';
+  return `<div class="bloque ecomB"><h3>${t('ecomTit')} ${origenTag({ origen: x.origen })}</h3><div class="dl">
+    ${fila('ecOrden', '#' + x.orden)}${fila('ecPago', pagoTxt(x.pago))}${fila('ecCuenta', x.cuenta)}${fila('ecDeposito', x.deposito)}
+    ${c ? fila('ecCliente', c.nombre) + fila('ecDoc', c.doc) + fila('ecTel', c.tel) + fila('ecEmail', c.email) + fila('ecCiudad', [c.ciudad, c.uf].filter(Boolean).join(' / ')) + fila('ecCep', c.cep) : ''}
+  </div></div>`;
+}
+const pagoTxt = v => TX['pago_' + v] ? t('pago_' + v) : (v || '—');
 function hojaHTML(p) {
   const e = p.envio, lim = limiteInfo(p);
   return `<div class="hoja">
-    <div class="h-cab"><div><h1>${t('ordenPrep')}</h1><div>${esc(EMPRESA)} · Mercado Livre Brasil</div></div><div class="v">${esc(numVenta(p))}<br><span style="font-size:10pt;font-weight:400">${t('impreso', { f: new Date().toLocaleString(loc(), { hour12: false }) })}</span></div></div>
+    <div class="h-cab"><div><h1>${t('ordenPrep')}</h1><div>${esc(EMPRESA)} · ${esc(t('o_' + origenDe(p)))}${p.ecom ? ' · Ecom #' + esc(p.ecom.orden) : ''}</div></div><div class="v">${esc(numVenta(p))}<br><span style="font-size:10pt;font-weight:400">${t('impreso', { f: new Date().toLocaleString(loc(), { hour12: false }) })}</span></div></div>
     <div class="h-grid">
       <div class="h-box"><h4>${t('destinatario')}</h4><div class="g">${esc(e.destinatario)}</div>${esc(e.direccion)} ${esc(e.numero)}${e.complemento ? ' — ' + esc(e.complemento) : ''}<br>${esc(e.barrio)} · ${esc(e.ciudad)} / ${esc(e.uf)}<br><b>CEP ${esc(e.cep)}</b>${e.telefono ? ` · ${t('tel')} ${esc(e.telefono)}` : ''}</div>
       <div class="h-box"><h4>${t('envio')}</h4><div class="g">${esc(logTxt(e.logistica))}</div>${esc(lim.txt)}<br>${t('metodo')}: ${esc(e.metodo || '—')}<br>${t('seguimiento')}: ${esc(e.seguimiento || '—')} · ${t('envioMl')} ${esc(e.id)}<br>${t('comprador')}: ${esc(p.comprador.nick)} · ${t('compra', { f: fmtFecha(p.fecha) })}${p.ventas.length > 1 ? `<br>${t('ventas')}: ${p.ventas.map(esc).join(', ')}` : ''}</div>
@@ -1632,7 +1689,11 @@ function manejarError(e) { if (e.status === 401 || e.code === 'NO_SESION') { gua
 
 function pintarEstado(s) {
   pintarYo();
-  if (!s.conectado) {
+  const viaEcom = !s.conectado && s.ecom && s.ecom.t;
+  if (viaEcom) {
+    $('cuenta').textContent = 'Ecom · EcomExperts';
+    if (s.ecom.error) avisar(t('ecomErrorEstado', { e: s.ecom.error })); else $('aviso').classList.add('oculto');
+  } else if (!s.conectado) {
     $('cuenta').textContent = '';
     if (esAdmin()) { $('avisoTxt').innerHTML = `${esc(t('faltaConectar'))} <a href="#" id="irCx" style="color:inherit;font-weight:800">${esc(t('irAConexion'))}</a>`; $('aviso').classList.remove('oculto'); $('irCx').onclick = ev => { ev.preventDefault(); tab('conexion'); }; }
     else avisar(t('err_SIN_CONEXION'));
@@ -1640,7 +1701,8 @@ function pintarEstado(s) {
     $('cuenta').textContent = s.cuenta?.nickname || t('cuentaConectada');
     if (s.errorSync) avisar(t('errorSync', { e: TX['err_' + s.errorSync] ? t('err_' + s.errorSync) : s.errorSync })); else $('aviso').classList.add('oculto');
   }
-  $('ultima').textContent = s.ultimaSync ? t('actualizado', { f: fmtFecha(s.ultimaSync) }) : t('sinActualizar');
+  const ult = s.ultimaSync || (s.ecom && s.ecom.t);
+  $('ultima').textContent = ult ? t('actualizado', { f: fmtFecha(ult) }) : t('sinActualizar');
 }
 async function cargarEstado() { ultimoEstado = await api.estado(); yo = ultimoEstado.usuario; if (ultimoEstado.maxToma) maxToma = ultimoEstado.maxToma; pintarEstado(ultimoEstado); return ultimoEstado; }
 async function cargarPaquetes() {
@@ -1881,8 +1943,10 @@ async function renderConexion() {
       <div class="acciones"><button type="submit" id="cxGuardar">${t('guardarClaves')}</button><span class="err" id="cxErr"></span></div></form>
     <div class="bloque form"><p>${t('conexPaso3')}</p><div class="acciones"><button class="pri" id="cxConectar" ${c.tieneCredenciales ? '' : 'disabled'}>${t('conectarMl')}</button>${c.conectado ? `<button id="cxDesc">${t('desconectar')}</button>` : ''}</div><div id="cxLink"></div></div>
     <form class="bloque form" id="fWa" autocomplete="off"><h3>${t('waTit')}</h3><div id="waCx" class="form"></div></form>
+    <form class="bloque form" id="fEcom" autocomplete="off"><h3>Ecom · EcomExperts</h3><div id="ecomCx" class="form"></div></form>
     <form class="bloque form" id="fCiudad"><label>${t('climaCiudad')}<input id="cxCiudad" value="${esc(c.ciudad || 'Buenos Aires')}"></label><div class="acciones"><button type="submit">${t('guardar')}</button><span class="err" id="cxCErr"></span></div></form>`;
   pintarWaCx();
+  pintarEcomCx();
   $('fCiudad').onsubmit = async ev => { ev.preventDefault(); $('cxCErr').textContent = ''; try { await api.guardarCiudad($('cxCiudad').value.trim()); climaCache = null; avisar(t('guardado'), 2000); } catch (e) { $('cxCErr').textContent = msgError(e); } };
   $('cxCopiar').onclick = async () => { try { await navigator.clipboard.writeText(c.redirectUri); $('cxCopiar').textContent = t('copiadoCorto'); } catch {} };
   $('fCx').onsubmit = async ev => { ev.preventDefault(); $('cxErr').textContent = ''; try { await api.guardarCredenciales($('cxId').value.trim(), $('cxSecret').value.trim()); avisar(t('guardado'), 2000); renderConexion(); } catch (e) { manejarError(e); $('cxErr').textContent = msgError(e); } };
@@ -2172,6 +2236,17 @@ async function abrirChat(id, silencioso) {
   if ($('cvVerPed')) $('cvVerPed').onclick = () => abrir(ped.id);
   $('cvVolver').onclick = () => { chatSel = null; $('msjBox').classList.remove('abierto'); pintarChats(); };
 }
+async function pintarEcomCx() {
+  let c; try { c = await api.ecomConfig(); } catch (e) { $('ecomCx').innerHTML = `<p class="err">${esc(msgError(e))}</p>`; return; }
+  $('ecomCx').innerHTML = `<p>${t('ecomAyuda')}</p>
+    <p><span class="badge ${c.tieneKey ? 'e-controlado' : 'e-pendiente'}">${esc(t(c.tieneKey ? 'ecomGuardada' : 'ecomSinClave'))}</span>${c.guardada ? ` <small style="color:var(--mut)">${esc(fmtFecha(c.guardada))}</small>` : ''}</p>
+    <label>${t('ecomUsuario')}<input id="ecUsr" value="${esc(c.usuario || '')}" autocomplete="off"></label>
+    <label>${t('ecomKey')}<input id="ecKey" type="password" placeholder="${c.tieneKey ? esc(t('tokenGuardado')) : ''}" autocomplete="new-password" spellcheck="false"></label>
+    <div class="acciones"><button type="submit">${t('guardarClaves')}</button>${c.tieneKey && c.usuario ? `<button type="button" class="pri" id="ecProbar">${t('ecomProbar')}</button>` : ''}${c.tieneKey ? `<button type="button" id="ecBorrar">${t('ecomBorrar')}</button>` : ''}<span class="err" id="ecErr"></span></div><p id="ecRes" style="margin:0"></p>`;
+  if ($('ecProbar')) $('ecProbar').onclick = async () => { $('ecProbar').disabled = true; $('ecRes').textContent = t('ecomProbando'); try { const r = await api.ecomProbar(); $('ecRes').textContent = r.ok ? t('ecomOk', { n: r.pagadas }) : t('ecomFallo', { e: r.error }); $('ecRes').style.color = r.ok ? 'var(--ok)' : 'var(--rojo)'; } catch (e) { $('ecRes').textContent = msgError(e); } $('ecProbar').disabled = false; };
+  $('fEcom').onsubmit = async ev => { ev.preventDefault(); $('ecErr').textContent = ''; try { await api.ecomGuardar({ key: $('ecKey').value.trim(), usuario: $('ecUsr').value.trim() }); avisar(t('guardado'), 2000); pintarEcomCx(); } catch (e) { $('ecErr').textContent = msgError(e); } };
+  if ($('ecBorrar')) $('ecBorrar').onclick = async () => { try { await api.ecomBorrar(); pintarEcomCx(); } catch (e) { $('ecErr').textContent = msgError(e); } };
+}
 async function pintarWaCx() {
   let c; try { c = await api.waConfig(); } catch (e) { $('waCx').innerHTML = `<p class="err">${esc(msgError(e))}</p>`; return; }
   $('waCx').innerHTML = `<p>${t('waPaso1')}</p><div class="copiar"><code>${esc(c.relayUrl)}</code><button type="button" id="waCop">${t('copiar')}</button></div>
@@ -2263,7 +2338,7 @@ async function bajarExcel() {
     const filas = r.filas.map(x => ({
       [t('xcDia')]: x.conferidoEn ? new Date(x.conferidoEn).toLocaleDateString(loc()) : '',
       [t('xcCliente')]: x.cliente, [t('xcContaML')]: x.contaML, [t('xcVenta')]: x.venta, [t('xcPack')]: x.pack,
-      [t('xcEcom')]: x.ordenEcom, [t('xcSku')]: x.sku, [t('xcProducto')]: x.producto, [t('xcVariacion')]: x.variacion, [t('xcCantidad')]: x.cantidad,
+      [t('xcOrigen')]: t('o_' + (x.origen === 'web' || x.origen === 'otro' ? 'web' : 'ml')), [t('xcEcom')]: x.ordenEcom, [t('xcSku')]: x.sku, [t('xcProducto')]: x.producto, [t('xcVariacion')]: x.variacion, [t('xcCantidad')]: x.cantidad,
       [t('xcEnvio')]: logTxt(x.logistica), [t('xcPreparo')]: x.armadoPor, [t('xcInicio')]: f(x.armadoEn), [t('xcConfirio')]: x.conferidoPor, [t('xcConferido')]: f(x.conferidoEn),
       [t('xcLimite')]: f(x.limite), [t('xcEstado')]: estTxt(x.estado), [t('xcDespachado')]: f(x.despachadoEn)
     }));
